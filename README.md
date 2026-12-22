@@ -1,82 +1,46 @@
-# ELDEN CAP
+# MORROW · After Hours
 
-**A souls-like where the final boss is your real problem.**
+**A dark-fantasy, first-person browser game about trying to quit a job that won't let you go.**
 
-Type a real problem from your life ("I doomscroll till 4 AM", "I got a ₹1,999 internship offer on WhatsApp", "my group project partner ghosted me"). An LLM forges it into a boss with a name, an epithet, three attack phases and its own lies. Then you walk into its realm and fight it.
+Six o'clock never comes. The office has frozen into a cathedral, three bells hold the clock at the end of the workday, and somewhere at the top the **Chairman** is waiting for your resignation letter. He learns how you fight.
 
-Built for **Larpathon 2026**: *turn your real problem into a playable game.*
+Built for **Larpathon 2026**: *turn your real problem into a playable game.* The real problem here is burnout, the hour that never ends: overtime, HR reports, a phone that keeps pulling you back in, and the fear of actually handing in the letter.
 
-## The idea
+▶ **Play:** https://placement-szn.vercel.app
 
-Every problem survives on the lies it tells you. In ELDEN CAP those lies are literal enemies.
+## How it plays
 
-- **Lies (CAP)** charge at you shouting the excuses that keep your problem alive ("I work better under pressure"). Cut them down.
-- **Truths (NO CAP)** walk calmly and say things that are true and useful. Hit one and it costs you; walk into one and you heal, with double damage on your next boss hits.
-- **The boss** switches between a **Lie stance** (red, open to attack) and a **Truth stance** (gold, your damage reflects back). It slams, throws lie orbs and sends out shockwaves you have to roll through.
-- **Win** and the boss drops loot: a concrete **3-step real-world plan** for your actual problem.
-
-## What's in the game
-
-- **Third-person souls combat:** slash, dodge-roll with i-frames, stamina, lock-on, chai flasks (estus) and a chai-tapri bonfire that respawns enemies.
-- **An open realm:** a village, the Grove, the Ruined Chapel, the Dead Woods and the boss arena. Find 3 Truth Shards to break the boss's shield.
-- **Cinematic intro** with narration and subtitles, plus a camera flyover of the realm.
-- **Voiced NPCs and side quests:**
-  - **Lohar Dada the blacksmith:** you start with bare fists. Break 3 lies and he forges the *Sword of No Cap*.
-  - **Ramu Kaka the chai-wala:** cut 5 lies for 2 extra flasks.
-  - **The Senior who "knows people":** pay his ₹1,999 internship fee, or call it CAP.
-  - **A lost fresher:** find their ID card in the Dead Woods.
-- **Souls-style ground messages:** some are real hints and some are traps. Judge each one CAP or NO CAP; believe a trap and you get ambushed.
-- **Doomscroll phone (T):** an endless reel feed. Every scroll heals a little, but you can't move while enemies close in. Hit 100% brainrot and you freeze. Put it down after 8 reels and you **touched grass**.
-- **Death screen:** *YOU GOT CAUGHT LARPING.* Respawn at the tapri and keep your shards. One more try.
-- **Boss gallery:** every forged boss is saved, so you can fight other people's problems, each with its own fastest-win leaderboard. Share links open straight to that boss.
-- **Safety:** problems about self-harm, abuse or crisis are never turned into a fight. The player gets a support card (Tele-MANAS 14416) instead.
+- **Explore the valley** and resolve the **three bells**. Defeat each bell's keeper to gain a power and refill your flasks, or **hold E to defer it**: the keeper vanishes, but the Chairman takes their weapon.
+- **Souls-style combat:** strikes in threes, a shield you can raise for a parry, dodges, stamina, and healing flasks.
+  - Raise your shield on **gold** attacks to stagger the attacker.
+  - Dodge **purple** attacks and vary your direction, because **enemies learn your habits**.
+  - After blocking a weapon, keep guarding and tap Strike to shield-bash.
+- **Your phone (P):** swipe the feed for stamina, but every sixth swipe lets HR send the Chairman another attack.
+- **Jobs and NPCs:** Ivo forges a real sword (+13 damage) to replace your letter opener. Tarn turns two plates into armour and a stronger shield. Lata's stew and Wren's water keep you going. Choose a job or a dragon to follow in your journal.
+- **Voiced cutscenes and dialogue** with subtitles, a valley map, a torch, a daily contract and difficulty settings.
 
 ## Controls
 
 | Action | Keys |
 | --- | --- |
-| Move / sprint | WASD / Shift |
-| Attack | Left click |
-| Dodge roll | Space or right click |
-| Lock on | Q or middle click |
-| Drink chai flask | R |
-| Talk / read / rest | E |
-| Choose an option | 1 / 2 |
-| Doomscroll | T |
-| Pause | Esc |
+| Move / run | WASD / Shift |
+| Look | Mouse or arrow keys |
+| Strike (in threes) | Click or F |
+| Parry / hold guard | Right click or Q |
+| Dodge | Space |
+| Heal | R |
+| Talk, or hold to defer a bell | E |
+| Map / journal / torch | M / J / T |
+| Stew / water | 1 / 2 |
+| Phone feed | P |
+| Combat lock / pause | L / Esc |
 
-## How the AI is used
+Touch: left stick to run, drag on the right to look, plus on-screen buttons.
 
-| Where | What it does |
-| --- | --- |
-| `api/bosses.ts` | **Boss forge.** Turns your problem into a full boss spec (name, title, model, colours, HP, weakness, 3 phases of lies / truths / boss lines, 3-step real plan). Validated and sanitised server-side, then saved to the gallery. |
-| `api/ai.ts` | Arcade mode (CAP HUNTER): fresh cap / no-cap claims and the end-of-run roast. |
-| `api/voice.ts` | Narrator, boss and NPC voices via Groq Orpheus TTS, with subtitles. Falls back to the browser voice. |
+## Tech
 
-Provider chain: Groq `gpt-oss-120b` → `gpt-oss-20b` → Gemini → OpenRouter, with an offline forge so the game never breaks. Prompts live on the server, so the key can't be turned into a free chatbot.
+One self-contained HTML file (`morrow/index.html`): WebGL rendering, procedural cathedral and valley, embedded voice audio and textures. No server and no network calls; it runs offline once loaded. Vercel serves it as a static page.
 
-## Stack
+## Also in this repo
 
-Vite, React 18, TypeScript, three.js, @react-three/fiber and drei, @react-three/postprocessing (bloom, vignette, ACES), zustand, Tailwind v4, motion. Vercel functions and Supabase (gallery and leaderboards).
-
-## Run it
-
-```bash
-npm install
-npm run dev          # game at http://localhost:5173 (offline forge)
-```
-
-Environment variables for the full experience (Vercel):
-
-```
-GROQ_API_KEY=...       # boss forge + voices
-SUPABASE_URL=...       # gallery + leaderboards
-SUPABASE_KEY=...       # publishable key, RLS insert/select only
-```
-
-## Asset credits (all CC0)
-
-- Characters, village, nature: [Quaternius](https://quaternius.com) (Ultimate Modular Men/Women, Medieval Village, Stylized Nature MegaKit, Ultimate Guns), via [Poly Pizza](https://poly.pizza)
-- Ruins, pillars, banners: [KayKit Dungeon Remastered](https://kaylousberg.itch.io) by Kay Lousberg
-- Photoscanned rocks, cliffs, statue, fire pit, lanterns, PBR ground and HDRI sky: [Poly Haven](https://polyhaven.com)
-- Fonts: Cinzel, Bricolage Grotesque, IBM Plex Mono (Google Fonts)
+`elden/` and `src/` hold the earlier prototypes built during the same hackathon (ELDEN CAP and CAP HUNTER). They're kept for history; they are not the submission.

@@ -1,5 +1,5 @@
 {
-  "framework": "vite",
-  "buildCommand": "npm run build",
-  "outputDirectory": "dist"
+  "buildCommand": "mkdir -p dist && cp morrow/index.html dist/index.html",
+  "outputDirectory": "dist",
+  "framework": null
 }
