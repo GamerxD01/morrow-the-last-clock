@@ -5,6 +5,8 @@ import { callAI } from '../game/ai'
 import { sfx } from '../game/sfx'
 import { hashString, todayKey, uid } from '../game/rng'
 import { saveBest } from '../game/best'
+import { addCareer } from '../game/career'
+import { burst, shake } from './fx'
 
 export const RUN_SECONDS = 150
 
@@ -43,6 +45,8 @@ interface A {
   endReason: 'time' | 'burnout' | 'broke' | null
   chaiReadyAt: number
   libReadyAt: number
+  referral: boolean
+  careerBefore: number
 
   start: (mode: Mode) => void
   tick: (dt: number) => void
@@ -54,6 +58,7 @@ interface A {
   shipped: () => void
   interviewDone: (listing: Listing, offer: boolean, caught: boolean) => void
   addHeat: (d: number) => void
+  gotReferral: () => void
   pop: (text: string, tone?: Pop['tone']) => void
   finish: (r: 'time' | 'burnout' | 'broke') => void
 }
@@ -81,14 +86,14 @@ async function fetchDeck(mode: Mode, seed: number, runId: number) {
 
 export const useArcade = create<A>((set, get) => ({
   phase: 'title', mode: 'classic', seed: 1, runId: 0, time: RUN_SECONDS, elapsed: 0, sanity: 100, cash: 5000, heat: 0, score: 0, combo: 0, multUntil: 0,
-  deck: [], deckLoading: false, pending: [], interviews: [], offers: [], overlay: null, pops: [], stats: emptyStats(), endReason: null, chaiReadyAt: 0, libReadyAt: 0,
+  deck: [], deckLoading: false, pending: [], interviews: [], offers: [], overlay: null, pops: [], stats: emptyStats(), endReason: null, chaiReadyAt: 0, libReadyAt: 0, referral: false, careerBefore: 0,
 
   start: (mode) => {
     const seed = mode === 'daily' ? hashString(todayKey()) : Math.floor(Math.random() * 1e9)
     const runId = get().runId + 1
     set({
       phase: 'play', mode, seed, runId, time: mode === 'hell' ? 120 : RUN_SECONDS, elapsed: 0, sanity: mode === 'hell' ? 70 : 100, cash: 5000, heat: 0, score: 0, combo: 0, multUntil: 0,
-      pending: [], interviews: [], offers: [], overlay: null, pops: [], stats: emptyStats(), endReason: null, chaiReadyAt: 0, libReadyAt: 0,
+      pending: [], interviews: [], offers: [], overlay: null, pops: [], stats: emptyStats(), endReason: null, chaiReadyAt: 0, libReadyAt: 0, referral: false,
     })
     fetchDeck(mode, seed, runId)
   },
@@ -123,19 +128,23 @@ export const useArcade = create<A>((set, get) => ({
     const s = get()
     const m = mult(s)
     if (choice === 'apply' && !l.isScam) {
-      const delay = 12 + Math.random() * 14 + s.heat / 8
-      const getsInterview = Math.random() < 0.55 + Math.min(s.combo, 6) * 0.05
+      const delay = s.referral ? 3 : 12 + Math.random() * 14 + s.heat / 8
+      const getsInterview = s.referral || Math.random() < 0.55 + Math.min(s.combo, 6) * 0.05
+      if (s.referral) set({ referral: false })
+      burst('#e0952b')
       set({
         score: s.score + Math.round(100 * m), combo: s.combo + 1,
         pending: getsInterview ? [...s.pending, { id: uid(), listing: l, readyAt: s.elapsed + delay }] : s.pending,
         stats: { ...s.stats, applied: s.stats.applied + 1, bestCombo: Math.max(s.stats.bestCombo, s.combo + 1) },
       })
-      get().pop(getsInterview ? `Applied to ${l.company}. Waiting to hear back…` : `Applied to ${l.company}. (They will ghost you.)`, 'meh')
+      get().pop(s.referral ? `Referral used on ${l.company}. Interview incoming!` : getsInterview ? `Applied to ${l.company}. Waiting to hear back…` : `Applied to ${l.company}. (They will ghost you.)`, 'meh')
     } else if (choice === 'cap' && l.isScam) {
       set({ score: s.score + Math.round(150 * m), combo: s.combo + 1, stats: { ...s.stats, capped: s.stats.capped + 1, bestCombo: Math.max(s.stats.bestCombo, s.combo + 1) } })
+      burst('#2f7d4f')
       get().pop(`CAP! ${l.redFlags[0] ?? 'Scam caught'}`, 'good')
     } else if (choice === 'apply' && l.isScam) {
       set({ cash: s.cash - 1999, sanity: Math.max(0, s.sanity - 20), combo: 0, stats: { ...s.stats, scammed: s.stats.scammed + 1 } })
+      shake(0.6)
       get().pop(`SCAMMED. Paid ₹1,999 "training fee". ${l.redFlags[0] ?? ''}`, 'bad')
       if (get().cash < 0) get().finish('broke')
     } else if (choice === 'cap' && !l.isScam) {
@@ -152,6 +161,7 @@ export const useArcade = create<A>((set, get) => ({
   ghostHit: () => {
     const s = get()
     set({ sanity: Math.max(0, s.sanity - 14), combo: 0, stats: { ...s.stats, ghosted: s.stats.ghosted + 1 } })
+    shake(0.5)
     get().pop('👻 Ghosted. -14 sanity, combo gone', 'bad')
     if (get().sanity <= 0) get().finish('burnout')
   },
@@ -180,11 +190,13 @@ export const useArcade = create<A>((set, get) => ({
       heat: offer ? Math.max(0, s.heat - 30) : s.heat,
       stats: { ...s.stats, interviews: s.stats.interviews + 1, offers: s.stats.offers + (offer ? 1 : 0), caught: s.stats.caught + (caught ? 1 : 0) },
     })
+    if (offer) burst('#2f7d4f'); else shake(0.4)
     get().pop(offer ? `🎉 OFFER from ${l.company}! +20s` : caught ? 'Caught LARPing. Rejected.' : 'Rejected after interview.', offer ? 'good' : 'bad')
     if (get().sanity <= 0) get().finish('burnout')
   },
 
   addHeat: (d) => set((s) => ({ heat: Math.max(0, Math.min(100, s.heat + d)) })),
+  gotReferral: () => { set({ referral: true }); burst('#f5c542'); get().pop("Rohan bhaiya's referral! Your next real application = instant interview", 'good') },
 
   pop: (text, tone = 'meh') => {
     const id = uid()
@@ -195,8 +207,11 @@ export const useArcade = create<A>((set, get) => ({
 
   finish: (endReason) => {
     if (get().phase !== 'play') return
-    set({ phase: 'end', endReason, overlay: null })
-    saveBest(get().mode, get().score)
+    const s = get()
+    const before = addCareer({}).offers
+    addCareer({ offers: s.offers.length, runs: 1, capped: s.stats.capped })
+    set({ phase: 'end', endReason, overlay: null, careerBefore: before })
+    saveBest(s.mode, s.score)
   },
 }))
 

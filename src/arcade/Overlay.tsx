@@ -49,6 +49,7 @@ export function Hud() {
           <span className={s.offers.length ? 'font-bold text-ok' : ''}>{s.offers.length} offer{s.offers.length === 1 ? '' : 's'}</span>
           <button className="rounded p-0.5 hover:bg-ink/10" aria-label="Toggle sound" onClick={() => { setMuted(!isMuted()); f((n) => n + 1) }}>{isMuted() ? <VolumeX size={13} /> : <Volume2 size={13} />}</button>
         </div>
+        {s.referral && <div className="font-mono text-[11px] font-bold text-[#a87700]">★ referral ready: next real application = instant interview</div>}
         {s.pending.length > 0 && <div className="font-mono text-[11px] text-ink-2">{s.pending.length} application{s.pending.length > 1 ? 's' : ''} pending…</div>}
       </div>
     </div>

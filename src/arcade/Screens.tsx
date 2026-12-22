@@ -7,6 +7,7 @@ import { readBest, readStreak } from '../game/best'
 import { aiStatus, callAI, onAiStatus } from '../game/ai'
 import { Leaderboard, SubmitScore } from '../ui/Leaderboard'
 import type { Mode } from '../game/types'
+import { rankOf, readCareer } from '../game/career'
 
 const World = lazy(() => import('./World').then((m) => ({ default: m.World })))
 
@@ -23,6 +24,22 @@ const RULES: [string, string][] = [
   ['Interviews', 'Good applications turn into a green beam at the Placement Cell. One AI question, 40 seconds. Honest beats bluffing.'],
   ['Chai & Library', 'Chai Tapri restores sanity. Stand in the Library circle to ship a take-home: x1.5 score.'],
 ]
+
+function Rank({ offers, before }: { offers: number; before?: number }) {
+  const r = rankOf(offers)
+  const up = before !== undefined && rankOf(before).name !== r.name
+  return (
+    <div>
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="label">career rank</span>
+        {up && <motion.span initial={{ scale: 0.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 400, damping: 14 }} className="stamp text-xs text-ok">rank up!</motion.span>}
+      </div>
+      <div className="mt-1 text-xl font-bold">{r.name}</div>
+      <div className="mt-1.5 h-2 overflow-hidden rounded-full border-2 border-ink bg-[#fbf8f1]"><motion.div className="h-full bg-marigold" initial={{ width: `${before !== undefined ? rankOf(before).pct : r.pct}%` }} animate={{ width: `${r.pct}%` }} transition={{ duration: 0.9, ease: [0.23, 1, 0.32, 1], delay: 0.4 }} /></div>
+      <div className="mt-1 font-mono text-[11px] text-ink-2">{r.next ? `${r.need} more offer${r.need === 1 ? '' : 's'} to ${r.next}` : 'Max rank. Touch grass.'} · {offers} lifetime offers</div>
+    </div>
+  )
+}
 
 export function ArcadeTitle() {
   const start = useArcade((s) => s.start)
@@ -42,6 +59,7 @@ export function ArcadeTitle() {
           </motion.h1>
           <p className="mt-6 max-w-md text-lg leading-snug text-ink-2">Final year, placement season, 2 minutes 30 seconds. Grab real listings, call cap on the scams, outrun the recruiters who ghosted you, and talk your way into an offer without getting caught LARPing.</p>
           <p className="mt-3 font-mono text-sm">The more you LARP, the less you LARP.</p>
+          <div className="mt-8 max-w-xs"><Rank offers={readCareer().offers} /></div>
         </div>
         <div className="space-y-3">
           {MODES.map((m, i) => {
@@ -123,7 +141,7 @@ export function ArcadeEnd() {
     callAI<{ title: string; roast: string }>('roast', { summary }).then((r) => {
       if (!on) return
       const t = TITLES[outcome]
-      setCard(r ?? { title: t[Math.floor(Math.random() * t.length)], roast: outcome === 'offers' ? `${s.offers.length} offer${s.offers.length > 1 ? 's' : ''} and ${s.stats.capped} scams called out. Mummy can finally answer Sharma ji.` : s.stats.scammed ? `You paid ${s.stats.scammed} "training fee${s.stats.scammed > 1 ? 's' : ''}". HR Priya says thanks.` : `Ghosted ${s.stats.ghosted} times. The recruiters were faster than your follow-ups.` })
+      setCard(r ?? { title: t[Math.floor(Math.random() * t.length)], roast: outcome === 'offers' ? `${s.offers.length} offer${s.offers.length > 1 ? 's' : ''} and ${s.stats.capped} scams called out. Mummy can finally answer Sharma ji.` : s.stats.scammed ? `You paid ${s.stats.scammed} "training fee${s.stats.scammed > 1 ? 's' : ''}". HR Priya says thanks.` : s.stats.ghosted ? `Ghosted ${s.stats.ghosted} times. The recruiters were faster than your follow-ups.` : `${s.stats.applied} applications, zero offers. Placement season is a marathon and you just finished the warm-up.` })
     })
     return () => { on = false }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
@@ -169,6 +187,7 @@ export function ArcadeEnd() {
         <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-1.5 border-t-2 border-ink pt-4 text-sm">
           {rows.map(([k, v]) => <div key={k} className="flex justify-between"><dt className="text-ink-2">{k}</dt><dd className="font-mono">{v}</dd></div>)}
         </dl>
+        <div className="mt-5 border-t-2 border-ink pt-4"><Rank offers={readCareer().offers} before={s.careerBefore} /></div>
         {s.mode === 'daily' && <p className="mt-3 font-mono text-xs">🔥 daily streak {readStreak()} · new listings tomorrow</p>}
         <div className="mt-5 border-t-2 border-ink pt-4">
           <div className="label mb-2">{s.mode === 'daily' ? "today's leaderboard" : 'all-time leaderboard'}</div>

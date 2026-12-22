@@ -4,6 +4,7 @@ import { Html } from '@react-three/drei'
 import * as THREE from 'three'
 import { useArcade } from './state'
 import { bindKeyboard, readMove } from './input'
+import { fx } from './fx'
 
 /* ---------- layout ---------- */
 const HALF = 46
@@ -177,6 +178,51 @@ function Letter() {
   )
 }
 
+function GoldLetter() {
+  return (
+    <group scale={1.25}>
+      <mesh castShadow><boxGeometry args={[1.1, 0.75, 0.08]} /><meshStandardMaterial color="#f5c542" emissive="#f5c542" emissiveIntensity={0.9} /></mesh>
+      <mesh position={[0, 0.1, 0.05]} rotation={[0, 0, Math.PI / 4]}><boxGeometry args={[0.5, 0.5, 0.02]} /><meshStandardMaterial color="#17181c" /></mesh>
+      <mesh position={[0, 2.2, 0]}><cylinderGeometry args={[0.35, 0.6, 3.4, 12, 1, true]} /><meshBasicMaterial color="#f5c542" transparent opacity={0.25} side={THREE.DoubleSide} depthWrite={false} /></mesh>
+    </group>
+  )
+}
+
+const PARTICLES = 22
+function Particles({ origin }: { origin: React.MutableRefObject<THREE.Vector3> }) {
+  const refs = useRef<(THREE.Mesh | null)[]>([])
+  const parts = useRef(Array.from({ length: PARTICLES }, () => ({ p: new THREE.Vector3(), v: new THREE.Vector3(), life: 0 })))
+  const last = useRef(0)
+  const color = useRef(new THREE.Color('#e0952b'))
+  useFrame((_, rawDt) => {
+    const dt = Math.min(rawDt, 0.05)
+    if (fx.burst && fx.burst.at !== last.current) {
+      last.current = fx.burst.at
+      color.current.set(fx.burst.color)
+      parts.current.forEach((pt) => {
+        pt.p.set(origin.current.x, 1.6, origin.current.z)
+        pt.v.set((Math.random() - 0.5) * 9, 5 + Math.random() * 6, (Math.random() - 0.5) * 9)
+        pt.life = 0.9
+      })
+    }
+    parts.current.forEach((pt, i) => {
+      const m = refs.current[i]
+      if (!m) return
+      if (pt.life <= 0) { m.visible = false; return }
+      pt.life -= dt
+      pt.v.y -= 22 * dt
+      pt.p.addScaledVector(pt.v, dt)
+      m.visible = true
+      m.position.copy(pt.p)
+      m.rotation.x += dt * 8
+      m.rotation.z += dt * 6
+      m.scale.setScalar(Math.max(0.01, pt.life))
+      ;(m.material as THREE.MeshBasicMaterial).color.copy(color.current)
+    })
+  })
+  return <>{Array.from({ length: PARTICLES }).map((_, i) => <mesh key={i} ref={(r) => { refs.current[i] = r }} visible={false}><boxGeometry args={[0.28, 0.28, 0.08]} /><meshBasicMaterial color="#e0952b" /></mesh>)}</>
+}
+
 /* ---------- game loop ---------- */
 type Actor = { pos: THREE.Vector3; ref: React.RefObject<THREE.Group | null> }
 
@@ -190,6 +236,8 @@ function Game() {
   const libTimer = useRef(0)
   const libRing = useRef<THREE.Mesh>(null)
   const beacon = useRef<THREE.Group>(null)
+  const gold = useRef<THREE.Group>(null)
+  const goldState = useRef({ pos: new THREE.Vector3(), active: false, at: 18 })
   const chaiGlow = useRef<THREE.Mesh>(null)
   const runId = useArcade((s) => s.runId)
   const mode = useArcade((s) => s.mode)
@@ -206,6 +254,7 @@ function Game() {
     pos.current.set(0, 0, 8)
     letters.current = Array.from({ length: LETTERS }, () => ({ pos: randomOpenSpot(pos.current, 6), active: true, respawnAt: 0 }))
     ghosts.current = Array.from({ length: MAX_GHOSTS }, () => ({ pos: randomOpenSpot(pos.current, 22), phase: Math.random() * 10 }))
+    goldState.current = { pos: new THREE.Vector3(), active: false, at: 18 }
   }, [runId])
 
   useFrame((state, rawDt) => {
@@ -240,7 +289,26 @@ function Game() {
     /* camera follow: third-person chase */
     const camTarget = new THREE.Vector3(pos.current.x * 0.9, 25, pos.current.z + 19)
     camera.position.lerp(camTarget, Math.min(1, dt * 4))
+    if (fx.shake > 0) {
+      camera.position.x += (Math.random() - 0.5) * fx.shake * 1.6
+      camera.position.y += (Math.random() - 0.5) * fx.shake * 1.2
+      fx.shake = Math.max(0, fx.shake - dt * 1.8)
+    }
     camera.lookAt(pos.current.x, 1.2, pos.current.z - 1)
+
+    /* golden referral letter: rare, worth chasing */
+    const gs = goldState.current
+    if (!paused && !gs.active && st.elapsed >= gs.at) { gs.pos.copy(randomOpenSpot(pos.current, 16)); gs.active = true }
+    if (gold.current) {
+      gold.current.visible = gs.active
+      gold.current.position.set(gs.pos.x, 1.6 + Math.sin(t * 3) * 0.3, gs.pos.z)
+      gold.current.rotation.y = t * 2.4
+    }
+    if (gs.active && !paused && Math.hypot(gs.pos.x - pos.current.x, gs.pos.z - pos.current.z) < 1.8) {
+      gs.active = false
+      gs.at = st.elapsed + 30 + Math.random() * 15
+      st.gotReferral()
+    }
 
     /* letters (listings) */
     letters.current.forEach((l, i) => {
@@ -316,6 +384,8 @@ function Game() {
   return (
     <>
       <group ref={player}><PlayerMesh sprinting={sprinting} /></group>
+      <group ref={gold} visible={false}><GoldLetter /></group>
+      <Particles origin={pos} />
       {Array.from({ length: LETTERS }).map((_, i) => <group key={i} ref={(r) => { letterRefs.current[i] = r }}><Letter /></group>)}
       {Array.from({ length: MAX_GHOSTS }).map((_, i) => <group key={i} ref={(r) => { ghostRefs.current[i] = r }} visible={false}><GhostMesh /></group>)}
       {/* interview beacon */}
