@@ -97,6 +97,8 @@ export const useCap = create<C>((set, get) => ({
       const pts = Math.round(100 * mult(s.combo))
       set({ shots: s.shots + 1, hits: s.hits + 1, capped: s.capped + 1, combo: s.combo + 1, bestCombo: Math.max(s.bestCombo, s.combo + 1), score: s.score + pts })
       get().log(`🧢 CAP'd: "${hit.text}" +${pts}`, 'good')
+      const c = get().combo
+      if (c === 5 || c === 10 || c === 20) { set({ banner: c === 5 ? 'CAP DETECTOR 🔥' : c === 10 ? 'LIE DETECTOR ARC 💀' : 'UNLARPABLE 👑' }); setTimeout(() => set({ banner: null }), 1100) }
     } else {
       set({ shots: s.shots + 1, hits: s.hits + 1, wrongShots: s.wrongShots + 1, combo: 0, hp: Math.max(0, s.hp - 8), score: Math.max(0, s.score - 50) })
       get().log(`❌ That was NO CAP: "${hit.text}" −50`, 'bad')

@@ -3,7 +3,7 @@ import { useGLTF, useAnimations } from '@react-three/drei'
 import { SkeletonUtils } from 'three-stdlib'
 import * as THREE from 'three'
 
-export type CharName = 'Knight' | 'Mage' | 'Rogue' | 'Rogue_Hooded' | 'Barbarian' | 'Skeleton_Minion' | 'Skeleton_Warrior' | 'Skeleton_Mage'
+export type CharName = string
 
 const KEEP: Partial<Record<CharName, string[]>> = {
   Knight: ['1H_Sword', 'Round_Shield'],
@@ -13,7 +13,7 @@ const KEEP: Partial<Record<CharName, string[]>> = {
   Barbarian: ['1H_Axe', 'Barbarian_Round_Shield'],
   Skeleton_Warrior: ['Skeleton_Blade'],
 }
-const PROPS = /sword|shield|axe|knife|crossbow|wand|staff|spellbook|throwable|mug|blade|arrow|quiver/i
+const PROPS = /sword|shield|axe|knife|crossbow|wand|staff|spellbook|throwable|mug|blade|arrow|quiver|gun|pistol|rifle/i
 
 /** A KayKit character with its own animation mixer. `anim` is the clip name to play (cross-faded). */
 export function Character({ name, anim = 'Idle', speed = 1, tint, nonce = 0, onReady }: { name: CharName; anim?: string; speed?: number; tint?: string; nonce?: number; onReady?: (o: THREE.Object3D) => void }) {
@@ -26,13 +26,19 @@ export function Character({ name, anim = 'Idle', speed = 1, tint, nonce = 0, onR
       if (m.isMesh) {
         m.castShadow = true
         m.receiveShadow = true
-        if (keep && PROPS.test(m.name) && !keep.includes(m.name)) m.visible = false
+        if (PROPS.test(m.name) && !(keep ?? []).includes(m.name)) m.visible = false
+        m.frustumCulled = false
         if (tint && /Body|Cape|Cloak/i.test(m.name)) {
           m.material = (m.material as THREE.MeshStandardMaterial).clone()
           ;(m.material as THREE.MeshStandardMaterial).color.set(tint)
         }
       }
     })
+    // normalise every model to ~1.8 world units tall, feet on y=0
+    c.updateMatrixWorld(true)
+    const box = new THREE.Box3().setFromObject(c, true)
+    const h = box.max.y - box.min.y
+    if (h > 0.01 && (h < 1.2 || h > 2.6)) { const k = 1.8 / h; c.scale.multiplyScalar(k); c.position.y -= box.min.y * k }
     return c
   }, [scene, name, tint])
   const group = useRef<THREE.Group>(null)
@@ -44,7 +50,7 @@ export function Character({ name, anim = 'Idle', speed = 1, tint, nonce = 0, onR
     const next = actions[anim] ?? actions.Idle
     if (!next) return
     const prev = current.current ? actions[current.current] : null
-    const once = /Attack|Hit|Death|Cheer|Interact|PickUp|Spellcast_Shoot|Use_Item|Jump_Full|Dodge|Spawn/.test(anim)
+    const once = /Attack|Hit|Death|Cheer|Interact|PickUp|Spellcast_Shoot|Use_Item|Jump_Full|Dodge|Spawn|Punch|Kick|Roll|Recieve/.test(anim)
     next.reset().setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity)
     next.clampWhenFinished = once
     next.timeScale = speed

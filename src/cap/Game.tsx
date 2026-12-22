@@ -2,15 +2,17 @@ import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Html, useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
-import { Character, type CharName } from '../dungeon/Character'
+import { Character, Prop, type CharName } from '../dungeon/Character'
 import { useCap } from './state'
 import { BOSS_CLAIMS, type Claim } from './claims'
 import { input, bindKeyboard, readMove } from '../arcade/input'
 import { sfx } from '../game/sfx'
 
-const R = 17.5 // roof half-size
+const R = 14.5 // roof half-size
+export const pause = { on: false }
 export const isTouch = () => typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches
-const CHARS: CharName[] = ['Knight', 'Mage', 'Rogue', 'Barbarian', 'Rogue_Hooded', 'Skeleton_Minion']
+const CHARS: CharName[] = ['q_King', 'q_Astronaut', 'q_Witch', 'q_Punk', 'q_Hoodie', 'q_Adventurer', 'q_Beach', 'q_SciFi', 'q_Suit', 'q_Casual', 'q_Woman', 'q_PunkGirl', 'q_Hooded', 'q_Farmer']
+const BOSS = 'q_Business'
 
 /* ------------------------------------------------------------------ environment */
 function windowTexture(seed: number) {
@@ -143,16 +145,16 @@ type E = {
 const POOL = 12
 
 function Enemy({ e }: { e: E }) {
-  const [view, setView] = useState<{ anim: string; claim: Claim; char: CharName; key: number; shot: 'cap' | 'real' | null }>({ anim: 'Running_A', claim: e.claim, char: e.char, key: 0, shot: null })
+  const [view, setView] = useState<{ anim: string; claim: Claim; char: CharName; key: number; shot: 'cap' | 'real' | null }>({ anim: 'Run', claim: e.claim, char: e.char, key: 0, shot: null })
   useEffect(() => { e.set = (p) => setView((v) => ({ ...v, ...p })) }, [e])
   return (
-    <group scale={0.85}>
-      <Character key={view.key} name={view.char} anim={view.anim} speed={view.anim === 'Running_A' ? 0.9 : 1} />
-      <Html position={[0, 3.25, 0]} center distanceFactor={14} zIndexRange={[8, 0]}>
+    <group scale={1.25}>
+      <Character key={view.key} name={view.char} anim={view.anim} speed={view.anim === 'Run' ? 0.9 : 1} />
+      {(view.shot || view.claim.text) && <Html position={[0, 2.35, 0]} center distanceFactor={14} zIndexRange={[8, 0]}>
         <div className={`pointer-events-none w-max max-w-[240px] rounded-xl border-2 border-ink px-3 py-1.5 text-center text-[15px] font-bold leading-tight shadow-[3px_3px_0_#17181c] ${view.shot === 'cap' ? 'bg-ok text-paper' : view.shot === 'real' ? 'bg-danger text-paper' : 'bg-[#fbf8f1] text-ink'}`}>
           {view.shot === 'cap' ? '🧢 CAP!' : view.shot === 'real' ? '💔 that was real' : `"${view.claim.text}"`}
         </div>
-      </Html>
+      </Html>}
     </group>
   )
 }
@@ -169,12 +171,12 @@ function Boss({ claimRef }: { claimRef: React.MutableRefObject<Claim> }) {
     claimRef.current = BOSS_CLAIMS[0]
     return () => clearInterval(iv)
   }, [boss !== null]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (boss) { setAnim('Cheer'); const t = setTimeout(() => setAnim('Idle'), 1600); return () => clearTimeout(t) } }, [boss?.hp]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (boss) { setAnim('Wave'); const t = setTimeout(() => setAnim('Idle'), 1600); return () => clearTimeout(t) } }, [boss?.hp]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!boss) return null
   return (
     <group position={[0, 0, -7]} scale={2.4}>
-      <Character name="Barbarian" anim={anim} tint="#2b5fd9" />
-      <Html position={[0, 3.2, 0]} center distanceFactor={18} zIndexRange={[9, 0]}>
+      <Character name={BOSS} anim={anim} />
+      <Html position={[0, 2.05, 0]} center distanceFactor={18} zIndexRange={[9, 0]}>
         <div className="pointer-events-none w-max max-w-[300px] rounded-xl border-2 border-ink bg-[#0a66c2] px-3 py-2 text-center text-[16px] font-bold leading-tight text-white shadow-[3px_3px_0_#17181c]">
           <div className="font-mono text-[10px] uppercase tracking-widest opacity-80">LinkedIn Influencer · {boss.hp}/{boss.max}</div>"{claim.text}"
         </div>
@@ -203,12 +205,9 @@ function Gun({ kick, flash }: { kick: React.MutableRefObject<number>; flash: Rea
   })
   return (
     <group ref={g} scale={0.55}>
-      <mesh position={[0, 0, 0]}><boxGeometry args={[0.12, 0.16, 0.45]} /><meshStandardMaterial color="#e0952b" roughness={0.4} /></mesh>
-      <mesh position={[0, 0.03, -0.3]} rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.035, 0.04, 0.25, 12]} /><meshStandardMaterial color="#17181c" metalness={0.6} roughness={0.3} /></mesh>
-      <mesh position={[0, -0.14, 0.08]} rotation={[0.3, 0, 0]}><boxGeometry args={[0.09, 0.2, 0.1]} /><meshStandardMaterial color="#17181c" /></mesh>
-      <mesh position={[0, 0.1, 0.02]}><sphereGeometry args={[0.07, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2]} /><meshStandardMaterial color="#d6452b" /></mesh>
-      <mesh ref={muzzle} position={[0, 0.03, -0.46]}><circleGeometry args={[0.09, 6]} /><meshBasicMaterial color="#ffe39a" /></mesh>
-      <pointLight ref={light} position={[0, 0.05, -0.5]} color="#ffcf7a" intensity={0} distance={6} />
+      <Prop name="gun_scifi" rotation={[0, Math.PI / 2, 0]} position={[0, -0.29, -0.05]} scale={0.62} />
+      <mesh ref={muzzle} position={[0, 0.0, -0.55]}><circleGeometry args={[0.09, 6]} /><meshBasicMaterial color="#ffe39a" /></mesh>
+      <pointLight ref={light} position={[0, 0.0, -0.6]} color="#ffcf7a" intensity={0} distance={6} />
     </group>
   )
 }
@@ -252,7 +251,7 @@ function Loop({ onHitMarker }: { onHitMarker: (k: 'cap' | 'real' | 'boss') => vo
 
   const shoot = (ndc?: THREE.Vector2) => {
     const st = useCap.getState()
-    if (st.phase !== 'play' || st.ended) return
+    if (st.phase !== 'play' || st.ended || pause.on) return
     kick.current = 1; flash.current = 1
     sfx('tap')
     const ray = new THREE.Raycaster()
@@ -267,8 +266,8 @@ function Loop({ onHitMarker }: { onHitMarker: (k: 'cap' | 'real' | 'boss') => vo
     }
     for (const e of enemies.current) {
       if (!e.alive || e.dying > 0) continue
-      const t1 = test(e.pos.clone().add(new THREE.Vector3(0, 0.9, 0)), 0.62)
-      const t2 = test(e.pos.clone().add(new THREE.Vector3(0, 1.75, 0)), 0.5)
+      const t1 = test(e.pos.clone().add(new THREE.Vector3(0, 1.1, 0)), 0.75)
+      const t2 = test(e.pos.clone().add(new THREE.Vector3(0, 2.15, 0)), 0.55)
       const t = t1 ?? t2
       if (t !== null && (!best || t < best.t)) best = { t, e }
     }
@@ -281,7 +280,7 @@ function Loop({ onHitMarker }: { onHitMarker: (k: 'cap' | 'real' | 'boss') => vo
     if (best.boss) { st.bossHit(bossClaim.current.cap); onHitMarker(bossClaim.current.cap ? 'boss' : 'real'); return }
     const e = best.e!
     e.dying = 1.6
-    e.set?.({ anim: 'Death_A', shot: e.claim.cap ? 'cap' : 'real' })
+    e.set?.({ anim: 'Death', shot: e.claim.cap ? 'cap' : 'real' })
     st.shot({ cap: e.claim.cap, text: e.claim.text })
     onHitMarker(e.claim.cap ? 'cap' : 'real')
   }
@@ -324,12 +323,12 @@ function Loop({ onHitMarker }: { onHitMarker: (k: 'cap' | 'real' | 'boss') => vo
     return () => { window.removeEventListener('mousemove', onMove); el.removeEventListener('mousedown', onDown); el.removeEventListener('touchstart', tStart); el.removeEventListener('touchmove', tMove); el.removeEventListener('touchend', tEnd) }
   }, [gl]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (import.meta.env.DEV) (window as unknown as { capdev: unknown }).capdev = { enemies, pos, shoot, yaw, pitch }
+  if (import.meta.env.DEV) (window as unknown as { capdev: unknown }).capdev = { enemies, pos, shoot, yaw, pitch, pause }
 
   useFrame((_, rawDt) => {
     const dt = Math.min(rawDt, 0.05)
     const st = useCap.getState()
-    const live = st.phase === 'play' && !st.ended
+    const live = st.phase === 'play' && !st.ended && !pause.on
 
     /* movement: WASD relative to view */
     const mv = live ? readMove() : { x: 0, y: 0, sprint: false }
@@ -361,7 +360,7 @@ function Loop({ onHitMarker }: { onHitMarker: (k: 'cap' | 'real' | 'boss') => vo
           e.char = CHARS[Math.floor(Math.random() * CHARS.length)]
           e.speed = (1.5 + st.wave * 0.16 + Math.random() * 0.5) * (st.mode === 'hard' ? 1.25 : 1)
           e.alive = true; e.dying = 0; e.key++
-          e.set?.({ anim: 'Running_A', claim: e.claim, char: e.char, key: e.key, shot: null })
+          e.set?.({ anim: 'Run', claim: e.claim, char: e.char, key: e.key, shot: null })
           useCap.setState({ waveLeft: st.waveLeft - 1 })
         }
       }
@@ -386,7 +385,7 @@ function Loop({ onHitMarker }: { onHitMarker: (k: 'cap' | 'real' | 'boss') => vo
         if (d < 1.5) {
           st.reached(e.claim)
           e.dying = 1.2
-          e.set?.({ anim: e.claim.cap ? '1H_Melee_Attack_Chop' : 'Cheer', shot: null })
+          e.set?.({ anim: e.claim.cap ? 'Punch_Right' : 'Wave', shot: null })
         } else e.pos.addScaledVector(to.normalize(), e.speed * dt)
       }
       if (g) {
@@ -408,7 +407,7 @@ function Loop({ onHitMarker }: { onHitMarker: (k: 'cap' | 'real' | 'boss') => vo
 
 export function CapWorld({ onHitMarker }: { onHitMarker: (k: 'cap' | 'real' | 'boss') => void }) {
   return (
-    <Canvas shadows dpr={[1, 1.6]} camera={{ fov: 72, near: 0.05, far: 400, position: [0, 1.7, 9] }}>
+    <Canvas shadows dpr={[1, 1.6]} camera={{ fov: 65, near: 0.05, far: 400, position: [0, 1.7, 9] }}>
       <fog attach="fog" args={['#2a1838', 30, 120]} />
       <ambientLight intensity={0.95} color="#d2c4ff" />
       <hemisphereLight args={['#ffb38a', '#2a2338', 0.7]} />
@@ -425,4 +424,4 @@ export function CapWorld({ onHitMarker }: { onHitMarker: (k: 'cap' | 'real' | 'b
   )
 }
 
-export const preloadCap = () => [...CHARS, 'Barbarian'].forEach((n) => useGLTF.preload(`/models/${n}.glb`))
+export const preloadCap = () => [...CHARS, BOSS, 'gun_scifi'].forEach((n) => useGLTF.preload(`/models/${n}.glb`))

@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useProgress } from '@react-three/drei'
 import { Crosshair, Heart, Loader2, RotateCcw, Share2, Skull, Sunrise, Zap } from 'lucide-react'
 import { boardMode, useCap, type CMode } from './state'
-import { CapWorld, isTouch, preloadCap } from './Game'
+import { CapWorld, isTouch, pause, preloadCap } from './Game'
 import { TouchControls } from '../arcade/Touch'
 import { aiStatus, callAI, onAiStatus } from '../game/ai'
 import { readBest, readStreak } from '../game/best'
@@ -137,10 +137,11 @@ export function CapPlay() {
   const [locked, setLocked] = useState(false)
   const touch = isTouch()
   useEffect(() => {
-    const h = () => setLocked(!!document.pointerLockElement)
+    const h = () => { const l = !!document.pointerLockElement; setLocked(l); pause.on = !l && !touch }
+    pause.on = !touch
     document.addEventListener('pointerlockchange', h)
-    return () => document.removeEventListener('pointerlockchange', h)
-  }, [])
+    return () => { document.removeEventListener('pointerlockchange', h); pause.on = false }
+  }, [touch])
   const hit = (k: 'cap' | 'real' | 'boss') => { setMarker({ k, n: Date.now() }); setTimeout(() => setMarker((m) => (m && Date.now() - m.n > 180 ? null : m)), 220) }
   return (
     <div className="fixed inset-0 select-none overflow-hidden bg-night">
@@ -155,7 +156,7 @@ export function CapPlay() {
       )}
       {!touch && !locked && (
         <div className="pointer-events-none absolute inset-0 z-30 grid place-items-center bg-ink/40">
-          <div className="card lift px-6 py-4 text-center text-ink"><div className="text-2xl font-extrabold">Click to play</div><div className="mt-1 font-mono text-xs text-ink-2">mouse aims · click shoots · Esc pauses</div></div>
+          <div className="card lift px-6 py-4 text-center text-ink"><div className="text-2xl font-extrabold">{useCap.getState().shots ? 'Paused · click to resume' : 'Click to play'}</div><div className="mt-1 font-mono text-xs text-ink-2">mouse aims · click shoots · Esc pauses</div></div>
         </div>
       )}
       {touch && <TouchControls />}
