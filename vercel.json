@@ -1,5 +1,5 @@
 {
-  "buildCommand": "mkdir -p dist && cp morrow/index.html dist/index.html",
+  "buildCommand": "mkdir -p dist && cp morrow/index.html morrow/ai-layer.js dist/",
   "outputDirectory": "dist",
   "framework": null
 }

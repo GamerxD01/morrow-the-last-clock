@@ -229,6 +229,33 @@ JSON: {"comment":str}`,
     return { comment: clip(out.comment, 200), _model: out._model }
   },
 
+  async morrow_intake(p) {
+    const out = await chat([
+      { role: 'system', content: `You write for MORROW: After Hours, a dark-fantasy first-person game. The office has frozen into a cathedral at the end of the workday. The player wants to hand in their resignation; the Chairman (the final boss) and HR keep them trapped after hours. The player has typed a REAL problem from their life. Turn it into game text. Tone: gothic, grand, darkly funny, corporate jargon twisted into scripture. Never mock the player; the Chairman mocks the PROBLEM's lies. Never name real people or companies. If the problem is about self-harm, suicide, abuse or a crisis, return {"safe":false}. One JSON object only.` },
+      { role: 'user', content: `Real problem: "${clip(p.problem, 160)}"
+JSON: {"safe":true,
+"title":"<3-6 word name for this trap, like 'The Overtime Covenant'>",
+"letter":"<the player's resignation letter, first person, 2-3 short sentences, gothic and specific to the problem, ends with 'I am leaving at six.'>",
+"taunts":[8 lines the Chairman says during fights, max 12 words each, specific to the problem, each a manipulative lie or guilt trip],
+"hr":[4 HR report titles, max 6 words each, absurd corporate, about the problem],
+"plan":[3 concrete real-world steps for this exact problem, each max 18 words, starting with a verb]}` },
+    ], 1500)
+    if (out.safe === false) return { unsafe: true }
+    const arr = (v: unknown, n: number, len: number) => (Array.isArray(v) ? v : []).map((x) => clip(x, len)).filter((x: string) => x.length > 2).slice(0, n)
+    return { title: clip(out.title, 60), letter: clip(out.letter, 360), taunts: arr(out.taunts, 8, 90), hr: arr(out.hr, 4, 60), plan: arr(out.plan, 3, 160), _model: out._model }
+  },
+
+  async morrow_review(p) {
+    const out = await chat([
+      { role: 'system', content: `You are the Chairman in MORROW: After Hours, writing the player's annual performance review after their shift. Gothic, cold, darkly funny corporate voice. Base every line on the REAL stats given; mention at least two specific numbers. If they won, you are grudgingly forced to accept their resignation. If they lost, you keep them another night. Never name real people or companies. One JSON object only.` },
+      { role: 'user', content: `Outcome: ${p.won ? 'WON (resigned, escaped at dawn)' : 'LOST (fell in the cathedral)'}
+Their real problem: "${clip(p.problem, 160)}"
+Stats: ${clip(JSON.stringify(p.stats), 700)}
+JSON: {"rating":"<2-4 word rating, e.g. 'Exceeds Expectations' or 'Needs Improvement'>","review":"<3 sentences in the Chairman's voice, citing specific stats>","habit":"<one sentence about their most predictable habit or weakness in combat>"}` },
+    ], 700)
+    return { rating: clip(out.rating, 40), review: clip(out.review, 500), habit: clip(out.habit, 200), _model: out._model }
+  },
+
   async roast(p) {
     const out = await chat([
       { role: 'system', content: SYS_WORLD },
