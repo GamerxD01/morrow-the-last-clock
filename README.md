@@ -1,8 +1,8 @@
 # Placement SZN
 
-**A browser game about a problem I'm living right now: the final-year internship hunt.**
+**A 3D browser arcade game about a problem I'm living right now: the final-year internship hunt.**
 
-Every morning there are new listings, and some of them are scams. Recruiters ghost you, take-homes eat your evenings, and the skills you "slightly exaggerated" on your resume are exactly what the interviewer asks about. Your family calls to ask about Sharma ji's son's package. You have 10 days and one goal: land a real offer without burning out, getting scammed, or getting caught LARPing.
+It's placement season on campus and you have 2 minutes 30 seconds. Listings float around the quad, and some of them are scams. Recruiters who ghosted you are literally chasing you. Sprinting is LARPing: it's fast, but the AI interviewers can smell it. Land offers, build a combo, beat the daily leaderboard, then go one more season.
 
 > The more you LARP, the less you LARP.
 
@@ -12,38 +12,36 @@ Play: https://placement-szn.vercel.app
 
 | Real life | In the game | How you handle it |
 |---|---|---|
-| Fake internship listings (pay a "training fee") | **HireBazaar board**: AI writes each day's listings, with scams mixed in | Call **CAP** on the scams for aura. Pay a scam and you lose ₹1,999 and sanity |
-| Padding your resume | **LARP heat**: fake skills get you more matches | AI interviewers probe every claim. Admitting a gap is safe, bluffing gets you caught |
-| Posting cringe "humbled to announce" updates | **LinkedOut**: AI turns your real day into a hustle post | You gain clout, but heat rises and interviewers dig harder |
-| Recruiters ghosting | **Tracker**: ghosted applications | Write a follow-up. AI grades it like a recruiter skimming at 11 PM |
-| Take-home assignments | **Library**: 4 hours, 8 task cards | Ship what they actually grade (tests, README, deploy), not microservices |
-| Asking seniors for referrals | **Chai Tapri**: Rohan bhaiya | A specific, respectful ask gets you a referral. "bhaiya referral de do" doesn't |
-| Family pressure | Random calls | Be honest, dodge, or LARP (which adds heat) |
-| Burnout | **Sanity bar**: rejections and late nights drain it | Sleep, chai, and pacing yourself. At zero, the season ends |
+| Fake internship listings ("pay ₹1,999 training fee", Telegram HR) | Floating letters open a listing card with a **6-second timer** | **APPLY** to real ones, call **CAP** on scams. Paying a scam costs ₹1,999 and sanity, and kills your combo |
+| Recruiters ghosting you | **Ghosts** roam campus and chase you, and more join as the season goes on | Dodge them. Each touch drains sanity and breaks your combo |
+| Padding your resume / LinkedIn hype | **LARP sprint** (hold Shift): fast, but LARP heat rises | High heat makes ghosts faster and AI interviewers set a higher bar |
+| Interviews | Good applications become a **green beam** at the Placement Cell | One AI question, 40 seconds. Honest answers score; bluffing gets you **Caught LARPing** |
+| Take-home assignments | Stand in the **Library** circle to ship one | x1.5 score for 20 seconds |
+| Seniors' referrals | Rare **golden letter** from Rohan bhaiya | Your next real application becomes an instant interview |
+| Burnout | **Sanity bar** | The **Chai Tapri** restores it. At zero, the season ends |
 
-## Modes
-- **Daily Drive**: everyone gets the same seeded listings each day, with a global leaderboard and a streak, so there's a reason to come back tomorrow
-- **Classic Season**: 10 days with fresh AI-generated listings every morning
-- **Mass Hiring Hell**: 7 days, more scams, less sanity
+## Why you come back
+- **Daily Drive**: the same seeded listings for everyone each day, a global leaderboard (Supabase) and a streak
+- **Career rank** carries across runs: Fresher → Shortlisted → Intern → PPO Holder → SDE-1 → 10x Engineer (allegedly)
+- Combo multipliers, personal bests, an AI-written roast title at the end of every run, and a share card
 
 ## How the AI works (more than a prompt wrapper)
-All prompts live server-side in `api/ai.ts` (a Vercel function). The AI returns structured JSON, and the game engine applies it:
-- **Listing generator**: the engine decides which slots are scams, then the AI writes believable listings around red flags plus each company's hidden take-home priorities.
-- **Interviewer**: grades every answer on `quality` and `honesty`, flags `caught` when you bluff about a claimed skill, gives a "tell" (like a poker tell), and its suspicion scales with your LARP heat.
-- **Recruiter, senior and PR reviewer**: score your follow-up emails, referral asks and take-home choices.
-- **Roast**: writes your end-of-season title card.
+Every prompt lives server-side in `api/ai.ts` (a Vercel function), and the AI returns structured JSON that the game engine applies:
+- **Listing writer**: the engine picks which slots are scams, then the AI writes believable listings around subtle red flags. Every run is different.
+- **Interviewer**: asks a practical question about a skill on your "resume", then grades your answer on `quality` and `honesty`, flags `caught` when you bluff, and returns a verdict. Your LARP heat raises the bar.
+- **Roast**: writes your end-of-season title and a two-line roast from your run stats.
 
-The provider chain is Groq (`openai/gpt-oss-120b`, then `gpt-oss-20b`), then Gemini, then OpenRouter. If every provider fails, an **offline brain** (heuristic graders and seeded generators) keeps the game fully playable.
+The provider chain is Groq `openai/gpt-oss-120b`, then `gpt-oss-20b`, then Gemini, then OpenRouter. If every provider fails, an **offline brain** (seeded listing generator and heuristic grader) keeps the game fully playable.
 
 ## Stack
-Vite, React, TypeScript, Tailwind v4, Motion, Zustand, Lucide · Vercel functions · Supabase (leaderboard)
+Vite · React · TypeScript · three.js via React Three Fiber · Tailwind v4 · Motion · Zustand · Lucide · Vercel functions · Supabase
 
 ## Run locally
 ```bash
 npm install
-npm run dev            # game with the offline brain
-vercel dev             # game plus /api with your keys in .env.local
+npm run dev        # game with the offline brain
+vercel dev         # game plus /api with keys from .env.local
 ```
-Env: `GROQ_API_KEY` (and optionally `GEMINI_API_KEY`, `OPENROUTER_API_KEY`), `SUPABASE_URL`, `SUPABASE_KEY`.
+Env: `GROQ_API_KEY` (optional: `GEMINI_API_KEY`, `OPENROUTER_API_KEY`), `SUPABASE_URL`, `SUPABASE_KEY`.
 
 Built solo in 6 hours at Larpathon 2026.
