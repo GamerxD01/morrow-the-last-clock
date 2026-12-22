@@ -45,10 +45,10 @@ export function BossTitle({ onArcade }: { onArcade: () => void }) {
 
         <section className="mt-10 md:mt-16">
           <motion.h1 initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.55, ease }} className="text-[clamp(3.6rem,12vw,9.5rem)] font-extrabold leading-[0.82] tracking-[-0.05em]">
-            FINAL<br />BOSS<span className="text-marigold">.</span>
+            <span className="souls">ELDEN<br />CAP</span><span className="text-marigold">.</span>
           </motion.h1>
           <p className="mt-5 max-w-xl text-lg leading-snug text-parchment/80">
-            Type a real problem from your life. The AI forges it into a boss, builds its whole neon district, and fills the streets with the lies that keep it alive. Find the truth. Break its shield. Beat it.
+            A souls-like where the final boss is your real problem. Type it. The AI forges it into a boss with its own realm, its own lies, and three phases. Find the truth, earn your sword, break its shield. Don't get caught LARPing.
           </p>
 
           <form onSubmit={(e) => { e.preventDefault(); go() }} className="mt-8 max-w-3xl">
@@ -151,8 +151,8 @@ export function Intro() {
         <div className="font-mono text-xs uppercase tracking-[0.2em] text-parchment/60">your problem</div>
         <div className="mt-1 text-xl italic text-parchment/85">"{spec.problem}"</div>
         <motion.div initial={{ opacity: 0, scale: 1.08 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.6, ease }} className="mt-8">
-          <div className="font-mono text-sm uppercase tracking-[0.25em]" style={{ color: spec.color }}>final boss · {spec.title}</div>
-          <h1 className="mt-2 text-[clamp(2.6rem,8vw,6rem)] font-extrabold leading-[0.88] tracking-[-0.04em] [text-shadow:5px_5px_0_#000]">{spec.name}</h1>
+          <div className="souls text-sm uppercase tracking-[0.25em]" style={{ color: spec.color }}>{spec.title}</div>
+          <h1 className="souls mt-2 text-[clamp(2.4rem,7vw,5.4rem)] font-bold leading-[0.95] tracking-[0.02em] [text-shadow:0_4px_20px_#000]">{spec.name}</h1>
           <p className="mt-5 max-w-2xl text-2xl font-semibold leading-snug">"{spec.intro}"</p>
         </motion.div>
         <div className="mt-8 grid gap-3 sm:grid-cols-3">
@@ -161,9 +161,9 @@ export function Intro() {
           <div className="rounded-xl border-2 border-parchment/25 bg-black/30 p-3"><div className="label text-parchment/60">fought</div><div className="font-mono text-sm">{info ? `${info.stats.plays} times · ${info.stats.wins} wins${info.stats.best_ms != null ? ` · best ${fmt(info.stats.best_ms)}` : ''}` : spec.id ? '…' : 'first fight ever'}</div></div>
         </div>
         <ol className="mt-6 grid gap-2 text-sm text-parchment/80 sm:grid-cols-3">
-          <li className="rounded-lg bg-black/25 p-3"><b className="text-parchment">1 · Explore.</b> Find 3 Truth Shards hidden in its district. Follow the light beams.</li>
-          <li className="rounded-lg bg-black/25 p-3"><b className="text-parchment">2 · Shoot the cap.</b> Liars chase you. Honest people just walk around: touch them for HP and ×2 damage.</li>
-          <li className="rounded-lg bg-black/25 p-3"><b className="text-parchment">3 · Break it.</b> Shield down → hit the boss only when it lies. Shoot its lie orbs.</li>
+          <li className="rounded-lg bg-black/25 p-3"><b className="text-parchment">1 · Earn a blade.</b> You start with fists. The village blacksmith forges the Sword of No Cap.</li>
+          <li className="rounded-lg bg-black/25 p-3"><b className="text-parchment">2 · Cut the cap.</b> Lies charge you. Truths walk calmly: touch them to heal, never strike them.</li>
+          <li className="rounded-lg bg-black/25 p-3"><b className="text-parchment">3 · Break it.</b> Find 3 Truth Shards, then strike only in its red Lie stance. Roll through slams.</li>
         </ol>
         <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
           <input value={name} onChange={(e) => setName(e.target.value)} placeholder="your tag (for the leaderboard)" className="rounded-xl border-2 border-parchment/40 bg-black/30 px-4 py-3 text-parchment placeholder:text-parchment/40 focus:border-parchment focus:outline-none" />
@@ -323,7 +323,7 @@ export function BossPlay() {
       {!touch && !locked && (
         <div className="absolute inset-0 z-30 grid place-items-center bg-black/35" onClick={() => document.querySelector('canvas')?.requestPointerLock()}>
           <div className="card cursor-pointer px-8 py-5 text-center text-ink">
-            <div className="text-2xl font-extrabold">{started ? 'Paused · click to resume' : 'Click to enter the district'}</div>
+            <div className="text-2xl font-extrabold">{started ? 'Paused · click to resume' : 'Click to enter the realm'}</div>
             <div className="mt-1 font-mono text-xs text-ink-2">WASD · Shift sprint · Space jump · click shoot · Esc pause</div>
           </div>
         </div>

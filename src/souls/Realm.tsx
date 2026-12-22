@@ -490,7 +490,7 @@ function Loop({ spec, realm, onHit }: { spec: BossSpec; realm: ReturnType<typeof
     return () => { window.removeEventListener('mousemove', onMove); el.removeEventListener('mousedown', onDown); el.removeEventListener('contextmenu', ctx); window.removeEventListener('keydown', keys); el.removeEventListener('touchstart', tStart); el.removeEventListener('touchmove', tMove); el.removeEventListener('touchend', tEnd) }
   }, [gl]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (import.meta.env.DEV) (window as unknown as { sdev: unknown }).sdev = { pos, ens, doAttack, doRoll, doLock, interact, camYaw, camPitch, facing, realm, boss, spawn }
+  if (import.meta.env.DEV) (window as unknown as { sdev: unknown }).sdev = { ps, quests: useQuests, pos, ens, doAttack, doRoll, doLock, interact, camYaw, camPitch, facing, realm, boss, spawn }
 
   useFrame((_, rawDt) => {
     const dt = Math.min(rawDt, 0.05)

@@ -1,47 +1,82 @@
-# Placement SZN
+# ELDEN CAP
 
-**A 3D browser arcade game about a problem I'm living right now: the final-year internship hunt.**
+**A souls-like where the final boss is your real problem.**
 
-It's placement season on campus and you have 2 minutes 30 seconds. Listings float around the quad, and some of them are scams. Recruiters who ghosted you are literally chasing you. Sprinting is LARPing: it's fast, but the AI interviewers can smell it. Land offers, build a combo, beat the daily leaderboard, then go one more season.
+Type a real problem from your life ("I doomscroll till 4 AM", "I got a ₹1,999 internship offer on WhatsApp", "my group project partner ghosted me"). An LLM forges it into a boss with a name, an epithet, three attack phases and its own lies. Then you walk into its realm and fight it.
 
-> The more you LARP, the less you LARP.
+Built for **Larpathon 2026**: *turn your real problem into a playable game.*
 
-Play: https://placement-szn.vercel.app
+## The idea
 
-## The real problem → the mechanic
+Every problem survives on the lies it tells you. In ELDEN CAP those lies are literal enemies.
 
-| Real life | In the game | How you handle it |
-|---|---|---|
-| Fake internship listings ("pay ₹1,999 training fee", Telegram HR) | Floating letters open a listing card with a **6-second timer** | **APPLY** to real ones, call **CAP** on scams. Paying a scam costs ₹1,999 and sanity, and kills your combo |
-| Recruiters ghosting you | **Ghosts** roam campus and chase you, and more join as the season goes on | Dodge them. Each touch drains sanity and breaks your combo |
-| Padding your resume / LinkedIn hype | **LARP sprint** (hold Shift): fast, but LARP heat rises | High heat makes ghosts faster and AI interviewers set a higher bar |
-| Interviews | Good applications become a **green beam** at the Placement Cell | One AI question, 40 seconds. Honest answers score; bluffing gets you **Caught LARPing** |
-| Take-home assignments | Stand in the **Library** circle to ship one | x1.5 score for 20 seconds |
-| Seniors' referrals | Rare **golden letter** from Rohan bhaiya | Your next real application becomes an instant interview |
-| Burnout | **Sanity bar** | The **Chai Tapri** restores it. At zero, the season ends |
+- **Lies (CAP)** charge at you shouting the excuses that keep your problem alive ("I work better under pressure"). Cut them down.
+- **Truths (NO CAP)** walk calmly and say things that are true and useful. Hit one and it costs you; walk into one and you heal, with double damage on your next boss hits.
+- **The boss** switches between a **Lie stance** (red, open to attack) and a **Truth stance** (gold, your damage reflects back). It slams, throws lie orbs and sends out shockwaves you have to roll through.
+- **Win** and the boss drops loot: a concrete **3-step real-world plan** for your actual problem.
 
-## Why you come back
-- **Daily Drive**: the same seeded listings for everyone each day, a global leaderboard (Supabase) and a streak
-- **Career rank** carries across runs: Fresher → Shortlisted → Intern → PPO Holder → SDE-1 → 10x Engineer (allegedly)
-- Combo multipliers, personal bests, an AI-written roast title at the end of every run, and a share card
+## What's in the game
 
-## How the AI works (more than a prompt wrapper)
-Every prompt lives server-side in `api/ai.ts` (a Vercel function), and the AI returns structured JSON that the game engine applies:
-- **Listing writer**: the engine picks which slots are scams, then the AI writes believable listings around subtle red flags. Every run is different.
-- **Interviewer**: asks a practical question about a skill on your "resume", then grades your answer on `quality` and `honesty`, flags `caught` when you bluff, and returns a verdict. Your LARP heat raises the bar.
-- **Roast**: writes your end-of-season title and a two-line roast from your run stats.
+- **Third-person souls combat:** slash, dodge-roll with i-frames, stamina, lock-on, chai flasks (estus) and a chai-tapri bonfire that respawns enemies.
+- **An open realm:** a village, the Grove, the Ruined Chapel, the Dead Woods and the boss arena. Find 3 Truth Shards to break the boss's shield.
+- **Cinematic intro** with narration and subtitles, plus a camera flyover of the realm.
+- **Voiced NPCs and side quests:**
+  - **Lohar Dada the blacksmith:** you start with bare fists. Break 3 lies and he forges the *Sword of No Cap*.
+  - **Ramu Kaka the chai-wala:** cut 5 lies for 2 extra flasks.
+  - **The Senior who "knows people":** pay his ₹1,999 internship fee, or call it CAP.
+  - **A lost fresher:** find their ID card in the Dead Woods.
+- **Souls-style ground messages:** some are real hints and some are traps. Judge each one CAP or NO CAP; believe a trap and you get ambushed.
+- **Doomscroll phone (T):** an endless reel feed. Every scroll heals a little, but you can't move while enemies close in. Hit 100% brainrot and you freeze. Put it down after 8 reels and you **touched grass**.
+- **Death screen:** *YOU GOT CAUGHT LARPING.* Respawn at the tapri and keep your shards. One more try.
+- **Boss gallery:** every forged boss is saved, so you can fight other people's problems, each with its own fastest-win leaderboard. Share links open straight to that boss.
+- **Safety:** problems about self-harm, abuse or crisis are never turned into a fight. The player gets a support card (Tele-MANAS 14416) instead.
 
-The provider chain is Groq `openai/gpt-oss-120b`, then `gpt-oss-20b`, then Gemini, then OpenRouter. If every provider fails, an **offline brain** (seeded listing generator and heuristic grader) keeps the game fully playable.
+## Controls
+
+| Action | Keys |
+| --- | --- |
+| Move / sprint | WASD / Shift |
+| Attack | Left click |
+| Dodge roll | Space or right click |
+| Lock on | Q or middle click |
+| Drink chai flask | R |
+| Talk / read / rest | E |
+| Choose an option | 1 / 2 |
+| Doomscroll | T |
+| Pause | Esc |
+
+## How the AI is used
+
+| Where | What it does |
+| --- | --- |
+| `api/bosses.ts` | **Boss forge.** Turns your problem into a full boss spec (name, title, model, colours, HP, weakness, 3 phases of lies / truths / boss lines, 3-step real plan). Validated and sanitised server-side, then saved to the gallery. |
+| `api/ai.ts` | Arcade mode (CAP HUNTER): fresh cap / no-cap claims and the end-of-run roast. |
+| `api/voice.ts` | Narrator, boss and NPC voices via Groq Orpheus TTS, with subtitles. Falls back to the browser voice. |
+
+Provider chain: Groq `gpt-oss-120b` → `gpt-oss-20b` → Gemini → OpenRouter, with an offline forge so the game never breaks. Prompts live on the server, so the key can't be turned into a free chatbot.
 
 ## Stack
-Vite · React · TypeScript · three.js via React Three Fiber · Tailwind v4 · Motion · Zustand · Lucide · Vercel functions · Supabase
 
-## Run locally
+Vite, React 18, TypeScript, three.js, @react-three/fiber and drei, @react-three/postprocessing (bloom, vignette, ACES), zustand, Tailwind v4, motion. Vercel functions and Supabase (gallery and leaderboards).
+
+## Run it
+
 ```bash
 npm install
-npm run dev        # game with the offline brain
-vercel dev         # game plus /api with keys from .env.local
+npm run dev          # game at http://localhost:5173 (offline forge)
 ```
-Env: `GROQ_API_KEY` (optional: `GEMINI_API_KEY`, `OPENROUTER_API_KEY`), `SUPABASE_URL`, `SUPABASE_KEY`.
 
-Built solo in 6 hours at Larpathon 2026.
+Environment variables for the full experience (Vercel):
+
+```
+GROQ_API_KEY=...       # boss forge + voices
+SUPABASE_URL=...       # gallery + leaderboards
+SUPABASE_KEY=...       # publishable key, RLS insert/select only
+```
+
+## Asset credits (all CC0)
+
+- Characters, village, nature: [Quaternius](https://quaternius.com) (Ultimate Modular Men/Women, Medieval Village, Stylized Nature MegaKit, Ultimate Guns), via [Poly Pizza](https://poly.pizza)
+- Ruins, pillars, banners: [KayKit Dungeon Remastered](https://kaylousberg.itch.io) by Kay Lousberg
+- Photoscanned rocks, cliffs, statue, fire pit, lanterns, PBR ground and HDRI sky: [Poly Haven](https://polyhaven.com)
+- Fonts: Cinzel, Bricolage Grotesque, IBM Plex Mono (Google Fonts)
