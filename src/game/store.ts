@@ -222,13 +222,13 @@ export const useGame = create<S>((set, get) => ({
       }
       return a
     })
-    const restore = forced ? 8 : 26
+    const restore = forced ? 6 : 20
     set((st) => ({
       day, hour: 9, apps, mails: [...st.mails, ...mails], today: { chai: 0, asked: false, posted: false, called: false }, panel: null,
       stats: { ...st.stats, rejects: st.stats.rejects + rejects, ghosts: st.stats.ghosts + ghosts },
       clout: Math.max(0, st.clout - 10),
     }))
-    get().hit(restore - (forced ? 12 : 0) - rejects * 7 - ghosts * 3)
+    get().hit(restore - 6 - (forced ? 12 : 0) - rejects * 7 - ghosts * 3)
     if (get().phase !== 'play') return
     if (day > s.maxDays) { get().end('timeout'); return }
     const n = mails.length
@@ -353,3 +353,5 @@ export function readBest(mode: Mode) {
 export function readStreak() {
   try { return Number(localStorage.getItem('pszn-streak') || 0) } catch { return 0 }
 }
+
+if (import.meta.env.DEV) (window as unknown as { game: typeof useGame }).game = useGame

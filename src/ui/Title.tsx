@@ -4,6 +4,7 @@ import { Flame, Skull, Sunrise } from 'lucide-react'
 import { modeInfo, readBest, readStreak, useGame } from '../game/store'
 import { aiStatus, onAiStatus } from '../game/ai'
 import type { Mode } from '../game/types'
+import { Leaderboard } from './Leaderboard'
 
 const MAPPING = [
   ['Fake internship listings', 'Cap or No Cap: spot the scam before you apply. Pay the "training fee" and lose ₹1,999.'],
@@ -73,6 +74,10 @@ export default function Title() {
               </motion.button>
             )
           })}
+          <div className="pt-3">
+            <div className="label mb-2">today's daily drive · top 5</div>
+            <Leaderboard mode="daily" limit={5} />
+          </div>
         </div>
       </section>
 

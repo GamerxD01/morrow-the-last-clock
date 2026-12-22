@@ -3,6 +3,7 @@ import { motion } from 'motion/react'
 import { Loader2, RotateCcw, Share2 } from 'lucide-react'
 import { modeInfo, readStreak, useGame } from '../game/store'
 import { callAI, offlineRoast } from '../game/ai'
+import { SubmitScore } from './Leaderboard'
 
 export default function End() {
   const s = useGame()
@@ -75,6 +76,10 @@ export default function End() {
         </dl>
         {s.padded.length > 0 && <p className="mt-4 text-xs text-ink-2">Resume padding: <span className="text-danger">{s.padded.join(', ')}</span></p>}
         {s.mode === 'daily' && <p className="mt-2 font-mono text-xs">🔥 daily streak: {readStreak()} · new listings tomorrow</p>}
+        <div className="mt-5 border-t-2 border-ink pt-4">
+          <div className="label mb-2">{s.mode === 'daily' ? "today's leaderboard" : 'all-time leaderboard'}</div>
+          <SubmitScore mode={s.mode} score={score} title={card?.title ?? ''} outcome={s.endReason ?? ''} heat={s.heat} />
+        </div>
       </aside>
     </main>
   )

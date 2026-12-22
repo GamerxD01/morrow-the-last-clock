@@ -54,7 +54,7 @@ export function offlineListings(opts: { day: number; seed: number; skills: strin
   return [...Array(count).keys()].map((i) => {
     const scam = scamIdx.has(i)
     const role = pick(r, ROLES)
-    const skills = shuffle(r, [...opts.skills, ...shuffle(r, [...SKILLS]).slice(0, 3)]).slice(0, 3)
+    const skills = [...new Set(shuffle(r, [...opts.skills, ...shuffle(r, [...SKILLS]).slice(0, 3)]))].slice(0, 3)
     if (scam) {
       const flags = shuffle(r, RED_FLAG_POOL).slice(0, 2)
       return {
