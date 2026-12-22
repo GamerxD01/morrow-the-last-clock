@@ -1,23 +1,20 @@
 import { useEffect } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { useGame } from './game/store'
+import { useArcade } from './arcade/state'
 import { probeAI } from './game/ai'
-import Title from './ui/Title'
-import Resume from './ui/Resume'
-import Play from './ui/Play'
-import End from './ui/End'
+import { ArcadeEnd, ArcadePlay, ArcadeTitle } from './arcade/Screens'
 
 export default function App() {
-  const phase = useGame((s) => s.phase)
+  const phase = useArcade((s) => s.phase)
+  const runId = useArcade((s) => s.runId)
   useEffect(() => { probeAI() }, [])
   return (
     <div className="grain min-h-full">
       <AnimatePresence mode="wait">
-        <motion.div key={phase} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }} className="min-h-full">
-          {phase === 'title' && <Title />}
-          {phase === 'resume' && <Resume />}
-          {phase === 'play' && <Play />}
-          {phase === 'end' && <End />}
+        <motion.div key={phase === 'play' ? `play-${runId}` : phase} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className="min-h-full">
+          {phase === 'title' && <ArcadeTitle />}
+          {phase === 'play' && <ArcadePlay />}
+          {phase === 'end' && <ArcadeEnd />}
         </motion.div>
       </AnimatePresence>
     </div>

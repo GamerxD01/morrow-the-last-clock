@@ -102,7 +102,7 @@ JSON: {"listings":[{"company":str,"role":str,"stipend":str,"location":str,"workM
   async interview(p) {
     const history: { who: string; text: string }[] = Array.isArray(p.history) ? p.history.slice(-10) : []
     const turn = num(p.turn, 0, 6, 0)
-    const last = turn >= num(p.maxTurns, 2, 6, 4)
+    const last = turn >= num(p.maxTurns, 1, 6, 4)
     const out = await chat([
       {
         role: 'system',
