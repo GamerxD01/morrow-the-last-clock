@@ -7,10 +7,11 @@ import { hashString, todayKey, uid } from '../game/rng'
 import { saveBest } from '../game/best'
 import { addCareer } from '../game/career'
 import { burst, shake } from './fx'
+import type { ClassId } from '../dungeon/classes'
 
 export const RUN_SECONDS = 150
 
-export type Overlay = null | { kind: 'listing'; listing: Listing } | { kind: 'interview'; listing: Listing } | { kind: 'paused' }
+export type Overlay = null | { kind: 'listing'; listing: Listing } | { kind: 'interview'; listing: Listing } | { kind: 'call' } | { kind: 'paused' }
 
 export interface Pending { id: string; listing: Listing; readyAt: number }
 
@@ -22,7 +23,16 @@ export interface RunStats {
 const emptyStats = (): RunStats => ({ applied: 0, capped: 0, scammed: 0, falseCaps: 0, ghosted: 0, interviews: 0, offers: 0, caught: 0, bestCombo: 0, chai: 0, shipped: 0 })
 
 interface A {
-  phase: 'title' | 'play' | 'end'
+  phase: 'title' | 'class' | 'play' | 'end'
+  cls: ClassId
+  questCaps: number
+  questDone: boolean
+  kills: number
+  pickClass: (mode: Mode) => void
+  setClass: (c: ClassId) => void
+  killed: () => void
+  hurt: (d: number) => void
+  questTalk: () => void
   mode: Mode
   seed: number
   runId: number
@@ -47,6 +57,10 @@ interface A {
   libReadyAt: number
   referral: boolean
   careerBefore: number
+  driveUntil: number
+  nextCall: number
+  nextDrive: number
+  family: (sanity: number, heat: number, note: string) => void
 
   start: (mode: Mode) => void
   tick: (dt: number) => void
@@ -85,15 +99,32 @@ async function fetchDeck(mode: Mode, seed: number, runId: number) {
 }
 
 export const useArcade = create<A>((set, get) => ({
-  phase: 'title', mode: 'classic', seed: 1, runId: 0, time: RUN_SECONDS, elapsed: 0, sanity: 100, cash: 5000, heat: 0, score: 0, combo: 0, multUntil: 0,
-  deck: [], deckLoading: false, pending: [], interviews: [], offers: [], overlay: null, pops: [], stats: emptyStats(), endReason: null, chaiReadyAt: 0, libReadyAt: 0, referral: false, careerBefore: 0,
+  phase: 'title', cls: 'knight', questCaps: 0, questDone: false, kills: 0, mode: 'classic', seed: 1, runId: 0, time: RUN_SECONDS, elapsed: 0, sanity: 100, cash: 5000, heat: 0, score: 0, combo: 0, multUntil: 0,
+  deck: [], deckLoading: false, pending: [], interviews: [], offers: [], overlay: null, pops: [], stats: emptyStats(), endReason: null, chaiReadyAt: 0, libReadyAt: 0, referral: false, careerBefore: 0, driveUntil: 0, nextCall: 40, nextDrive: 70,
 
+  pickClass: (mode) => set({ phase: 'class', mode }),
+  setClass: (cls) => set({ cls }),
+  killed: () => set((s) => ({ kills: s.kills + 1, score: s.score + Math.round(25 * mult(s)) })),
+  hurt: (d) => {
+    shake(0.35)
+    set((s) => ({ sanity: Math.max(0, s.sanity - d), combo: 0, stats: { ...s.stats, ghosted: s.stats.ghosted + 1 } }))
+    if (get().sanity <= 0) get().finish('burnout')
+  },
+  questTalk: () => {
+    const s = get()
+    if (s.questDone) return
+    if (s.questCaps >= 3) {
+      set({ questDone: true, referral: true, score: s.score + 300 })
+      burst('#f5c542')
+      get().pop("Rohan bhaiya: 'Scam-buster! Here's my referral.' Next real application = instant interview", 'good')
+    }
+  },
   start: (mode) => {
     const seed = mode === 'daily' ? hashString(todayKey()) : Math.floor(Math.random() * 1e9)
     const runId = get().runId + 1
     set({
       phase: 'play', mode, seed, runId, time: mode === 'hell' ? 120 : RUN_SECONDS, elapsed: 0, sanity: mode === 'hell' ? 70 : 100, cash: 5000, heat: 0, score: 0, combo: 0, multUntil: 0,
-      pending: [], interviews: [], offers: [], overlay: null, pops: [], stats: emptyStats(), endReason: null, chaiReadyAt: 0, libReadyAt: 0, referral: false,
+      pending: [], interviews: [], offers: [], overlay: null, pops: [], stats: emptyStats(), endReason: null, chaiReadyAt: 0, libReadyAt: 0, referral: false, questCaps: 0, questDone: false, kills: 0, driveUntil: 0, nextCall: 35 + Math.random() * 20, nextDrive: 60 + Math.random() * 20,
     })
     fetchDeck(mode, seed, runId)
   },
@@ -110,7 +141,13 @@ export const useArcade = create<A>((set, get) => ({
       patch.interviews = [...s.interviews, ...ready.map((r) => r.listing)]
       get().pop(`Interview invite: ${ready[0].listing.company}. Go to the Placement Cell!`, 'good')
     }
+    if (elapsed >= s.nextDrive) {
+      patch.driveUntil = elapsed + 15
+      patch.nextDrive = elapsed + 55 + Math.random() * 20
+      get().pop('📢 MASS HIRING DRIVE: listings everywhere for 15s!', 'good')
+    }
     set(patch)
+    if (elapsed >= s.nextCall) { set({ nextCall: elapsed + 45 + Math.random() * 25, overlay: { kind: 'call' } }); return }
     if (time <= 0) get().finish('time')
   },
 
@@ -139,7 +176,7 @@ export const useArcade = create<A>((set, get) => ({
       })
       get().pop(s.referral ? `Referral used on ${l.company}. Interview incoming!` : getsInterview ? `Applied to ${l.company}. Waiting to hear back…` : `Applied to ${l.company}. (They will ghost you.)`, 'meh')
     } else if (choice === 'cap' && l.isScam) {
-      set({ score: s.score + Math.round(150 * m), combo: s.combo + 1, stats: { ...s.stats, capped: s.stats.capped + 1, bestCombo: Math.max(s.stats.bestCombo, s.combo + 1) } })
+      set({ questCaps: s.questCaps + 1, score: s.score + Math.round(150 * m), combo: s.combo + 1, stats: { ...s.stats, capped: s.stats.capped + 1, bestCombo: Math.max(s.stats.bestCombo, s.combo + 1) } })
       burst('#2f7d4f')
       get().pop(`CAP! ${l.redFlags[0] ?? 'Scam caught'}`, 'good')
     } else if (choice === 'apply' && l.isScam) {
@@ -195,6 +232,11 @@ export const useArcade = create<A>((set, get) => ({
     if (get().sanity <= 0) get().finish('burnout')
   },
 
+  family: (sanity, heat, note) => {
+    set((s) => ({ sanity: Math.max(0, Math.min(100, s.sanity + sanity)), heat: Math.max(0, Math.min(100, s.heat + heat)), overlay: null }))
+    get().pop(note, sanity >= 0 ? 'meh' : 'bad')
+    if (get().sanity <= 0) get().finish('burnout')
+  },
   addHeat: (d) => set((s) => ({ heat: Math.max(0, Math.min(100, s.heat + d)) })),
   gotReferral: () => { set({ referral: true }); burst('#f5c542'); get().pop("Rohan bhaiya's referral! Your next real application = instant interview", 'good') },
 

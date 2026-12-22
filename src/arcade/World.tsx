@@ -323,7 +323,7 @@ function Game() {
         const listing = st.draw()
         if (listing) {
           l.active = false
-          l.respawnAt = st.elapsed + 2.5
+          l.respawnAt = st.elapsed + (st.elapsed < st.driveUntil ? 0.4 : 2.5)
           st.open({ kind: 'listing', listing })
         }
       }

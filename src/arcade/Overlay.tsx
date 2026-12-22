@@ -6,6 +6,8 @@ import { input } from './input'
 import { callAI, offlineGrade, offlineQuestion, type InterviewReply } from '../game/ai'
 import { isMuted, setMuted, sfx } from '../game/sfx'
 import type { Listing } from '../game/types'
+import { FAMILY_CALLS } from '../game/content'
+import { classById } from '../dungeon/classes'
 
 const fmt = (s: number) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0')}`
 
@@ -119,14 +121,14 @@ export function ListingCard({ listing }: { listing: Listing }) {
 }
 
 const NAMES = ['Ananya (Eng Manager)', 'Vikram (Staff Engineer)', 'Meera (CTO)', 'Arjun (Senior SDE)', 'Kavya (Tech Lead)']
-const CLAIMS = ['React', 'Node.js', 'DSA', 'SQL', 'Python', 'Kubernetes', 'LLM Agents']
 const ANSWER_SECONDS = 40
 
 export function InterviewCard({ listing }: { listing: Listing }) {
   const done = useArcade((s) => s.interviewDone)
   const heat = useArcade.getState().heat
   const [who] = useState(() => NAMES[Math.floor(Math.random() * NAMES.length)])
-  const [claimed] = useState(() => [...listing.skills.slice(0, 2), CLAIMS[Math.floor(Math.random() * CLAIMS.length)]])
+  const clsClaims = classById(useArcade.getState().cls).claims
+  const [claimed] = useState(() => [...clsClaims])
   const [q, setQ] = useState<{ reply: string; question: string } | null>(null)
   const [answer, setAnswer] = useState('')
   const [busy, setBusy] = useState(false)
@@ -239,10 +241,55 @@ export function TouchControls() {
         className="relative h-32 w-32 touch-none rounded-full border-2 border-ink bg-paper/70">
         <div className="absolute left-1/2 top-1/2 h-12 w-12 rounded-full border-2 border-ink bg-marigold" style={{ transform: `translate(calc(-50% + ${knob.x * 40}px), calc(-50% + ${knob.y * 40}px))` }} />
       </div>
+      <div className="flex items-end gap-3">
+      <button onPointerDown={() => { (input as { attack?: boolean }).attack = true }}
+        className="grid h-20 w-20 touch-none place-items-center rounded-full border-2 border-ink bg-marigold font-mono text-xs font-bold text-ink shadow-[3px_3px_0_#17181c] active:scale-95">⚔<br />HIT</button>
       <button onPointerDown={() => { input.sprint = true }} onPointerUp={() => { input.sprint = false }} onPointerCancel={() => { input.sprint = false }}
         className="grid h-20 w-20 touch-none place-items-center rounded-full border-2 border-ink bg-danger font-mono text-xs font-bold text-paper shadow-[3px_3px_0_#17181c] active:scale-95">
         <Zap size={18} />LARP
       </button>
+      </div>
     </div>
+  )
+}
+
+const CALL_CHOICES = [
+  { k: '1', text: 'Honest: "Still trying, it\'s a tough season."', sanity: -4, heat: 0, note: 'Honest call. Mummy said "koi baat nahi". -4 sanity' },
+  { k: '2', text: 'LARP: "3 offers in hand, choosing one."', sanity: 6, heat: 25, note: 'LARPed to Mummy. +6 sanity, +25 LARP heat. Party expected.' },
+  { k: '3', text: 'Dodge: "Network issue… hello? Hello?"', sanity: -12, heat: 0, note: 'They called back twice. -12 sanity' },
+]
+const CALL_SECONDS = 6
+
+export function CallCard() {
+  const family = useArcade((s) => s.family)
+  const [call] = useState(() => FAMILY_CALLS[Math.floor(Math.random() * FAMILY_CALLS.length)])
+  const [left, setLeft] = useState(CALL_SECONDS)
+  const done = useRef(false)
+  const choose = (i: number) => { if (done.current) return; done.current = true; const c = CALL_CHOICES[i]; family(c.sanity, c.heat, c.note) }
+  useEffect(() => {
+    sfx('ring')
+    const ring = setInterval(() => sfx('ring'), 1400)
+    const start = performance.now()
+    const iv = setInterval(() => { const l = CALL_SECONDS - (performance.now() - start) / 1000; setLeft(l); if (l <= 0) choose(2) }, 60)
+    const key = (e: KeyboardEvent) => { if (!e.repeat && ['1', '2', '3'].includes(e.key)) choose(Number(e.key) - 1) }
+    window.addEventListener('keydown', key)
+    return () => { clearInterval(ring); clearInterval(iv); window.removeEventListener('keydown', key) }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <motion.div className="absolute inset-0 z-30 grid place-items-center bg-ink/35 p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+      <motion.div initial={{ y: 40, rotate: 3 }} animate={{ y: 0, rotate: 0 }} transition={{ type: 'spring', stiffness: 380, damping: 22 }} className="card lift w-full max-w-sm overflow-hidden">
+        <div className="h-1.5 bg-ink/10"><div className="h-full bg-ok transition-[width] duration-75 ease-linear" style={{ width: `${(left / CALL_SECONDS) * 100}%` }} /></div>
+        <div className="p-5">
+          <div className="flex items-center gap-3">
+            <motion.div animate={{ rotate: [0, -14, 14, -10, 10, 0] }} transition={{ repeat: Infinity, duration: 0.8, repeatDelay: 0.3 }} className="grid h-11 w-11 place-items-center rounded-full border-2 border-ink bg-ok text-lg">📞</motion.div>
+            <div><div className="label">incoming call</div><div className="text-xl font-bold">{call.who}</div></div>
+          </div>
+          <p className="mt-3 text-lg leading-snug">"{call.line}"</p>
+          <div className="mt-4 space-y-2">
+            {CALL_CHOICES.map((c, i) => <button key={c.k} className="btn w-full justify-start text-left" onClick={() => choose(i)}><span className="opacity-60">[{c.k}]</span>{c.text}</button>)}
+          </div>
+        </div>
+      </motion.div>
+    </motion.div>
   )
 }

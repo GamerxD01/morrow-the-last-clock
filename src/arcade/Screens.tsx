@@ -2,7 +2,7 @@ import { Suspense, lazy, useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { Flame, Loader2, RotateCcw, Share2, Skull, Sunrise } from 'lucide-react'
 import { useArcade } from './state'
-import { Hud, InterviewCard, ListingCard, Pops, TouchControls } from './Overlay'
+import { CallCard, Hud, InterviewCard, ListingCard, Pops, TouchControls } from './Overlay'
 import { readBest, readStreak } from '../game/best'
 import { aiStatus, callAI, onAiStatus } from '../game/ai'
 import { Leaderboard, SubmitScore } from '../ui/Leaderboard'
@@ -117,6 +117,7 @@ export function ArcadePlay() {
       <AnimatePresence>
         {overlay?.kind === 'listing' && <ListingCard key={overlay.listing.id} listing={overlay.listing} />}
         {overlay?.kind === 'interview' && <InterviewCard key={overlay.listing.id} listing={overlay.listing} />}
+        {overlay?.kind === 'call' && <CallCard key="call" />}
       </AnimatePresence>
       <TouchControls />
     </div>
