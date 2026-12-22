@@ -16,18 +16,18 @@ export const nav = { yaw: 0, angle: 0, dist: 0, label: '', x: 0, z: 0, enemies: 
 export const ctl = { paused: false }
 export const isTouch = () => typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches
 
-const CHARS = ['q_King', 'q_Astronaut', 'q_Witch', 'q_Punk', 'q_Hoodie', 'q_Adventurer', 'q_Beach', 'q_SciFi', 'q_Suit', 'q_Casual', 'q_Woman', 'q_PunkGirl', 'q_Hooded', 'q_Farmer', 'q_Business']
-const B = 58 // map half-size
+export const CHARS = ['q_King', 'q_Astronaut', 'q_Witch', 'q_Punk', 'q_Hoodie', 'q_Adventurer', 'q_Beach', 'q_SciFi', 'q_Suit', 'q_Casual', 'q_Woman', 'q_PunkGirl', 'q_Hooded', 'q_Farmer', 'q_Business']
+export const B = 58 // map half-size
 const EYE = 1.65
 const BOSS_SCALE = 2.6
-const STAGE_H = 1.2
+export const STAGE_H = 0.42
 
-type Box = { x0: number; x1: number; z0: number; z1: number; top: number }
+export type Box = { x0: number; x1: number; z0: number; z1: number; top: number }
 type Bld = { x: number; z: number; w: number; d: number; h: number; tex: number; tint: string }
 type Sign = { x: number; y: number; z: number; ry: number; text: string; color: string }
 
 /* ------------------------------------------------------------------ city layout */
-function buildCity(spec: BossSpec) {
+export function buildCity(spec: BossSpec) {
   const r = mulberry32(hashString(spec.name + spec.problem))
   const blds: Bld[] = [], boxes: Box[] = [], signs: Sign[] = [], crates: Box[] = []
   const trees: [number, number, number][] = []
@@ -50,7 +50,7 @@ function buildCity(spec: BossSpec) {
       // low warehouse you can climb with crates; shard sits on its roof
       add({ x: cx, z: cz, w: 12, d: 12, h: 4, tex: 2, tint: '#4a4058' })
       const dir = Math.sign(-cx) || 1 // crates on the side facing the plaza
-      ;[1, 2, 3].forEach((h, i) => crates.push({ x0: cx + dir * (6 + 2.6 - i * 0.9) - 0.8, x1: cx + dir * (6 + 2.6 - i * 0.9) + 0.8, z0: cz - 2.2 + i * 1.4, z1: cz - 0.6 + i * 1.4, top: h }))
+      for (let i = 0; i < 9; i++) { const x = cx + dir * (6 + 9 - i - 0.5); crates.push({ x0: x - 0.5, x1: x + 0.5, z0: cz - 1.5, z1: cz + 1.5, top: 0.44 * (i + 1) }) }
       continue
     }
     if (cx === alleyBlk[0] && cz === alleyBlk[1]) {
@@ -85,7 +85,7 @@ function buildCity(spec: BossSpec) {
 }
 
 /* ------------------------------------------------------------------ visuals */
-function canvasText(text: string, color: string, w = 512, h = 128, font = 46) {
+export function canvasText(text: string, color: string, w = 512, h = 128, font = 46) {
   const c = document.createElement('canvas'); c.width = w; c.height = h
   const g = c.getContext('2d')!
   g.fillStyle = '#0b0a12'; g.fillRect(0, 0, w, h)
@@ -102,7 +102,7 @@ function canvasText(text: string, color: string, w = 512, h = 128, font = 46) {
   return t
 }
 
-function Sky({ spec }: { spec: BossSpec }) {
+export function Sky({ spec }: { spec: BossSpec }) {
   const tex = useMemo(() => {
     const c = document.createElement('canvas'); c.width = 4; c.height = 256
     const g = c.getContext('2d')!
@@ -115,7 +115,7 @@ function Sky({ spec }: { spec: BossSpec }) {
   return <mesh scale={[-1, 1, 1]}><sphereGeometry args={[260, 32, 16]} /><meshBasicMaterial map={tex} side={THREE.BackSide} fog={false} /></mesh>
 }
 
-function City({ city, spec }: { city: ReturnType<typeof buildCity>; spec: BossSpec }) {
+export function City({ city, spec }: { city: ReturnType<typeof buildCity>; spec: BossSpec }) {
   const texs = useMemo(() => [1, 2, 3, 4, 5].map((s) => { const t = windowTexture(s); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t }), [])
   const signTex = useMemo(() => city.signs.map((s) => canvasText(s.text, s.color)), [city])
   const lamps = useMemo(() => {
@@ -203,7 +203,7 @@ function PlazaBillboard({ spec }: { spec: BossSpec }) {
   )
 }
 
-function Shard({ p, got, color }: { p: [number, number, number]; got: boolean; color: string }) {
+export function Shard({ p, got, color }: { p: [number, number, number]; got: boolean; color: string }) {
   const m = useRef<THREE.Mesh>(null)
   useFrame((st) => { if (m.current) { m.current.rotation.y = st.clock.elapsedTime * 1.6; m.current.position.y = p[1] + Math.sin(st.clock.elapsedTime * 2) * 0.18 } })
   if (got) return null
@@ -268,7 +268,7 @@ function BossActor({ spec, lineRef, onLine }: { spec: BossSpec; lineRef: React.M
 const POOL = 12
 type Orb = { alive: boolean; p: THREE.Vector3; v: THREE.Vector3 }
 
-function pushOut(p: THREE.Vector3, rad: number, boxes: Box[], feet: number) {
+export function pushOut(p: THREE.Vector3, rad: number, boxes: Box[], feet: number) {
   for (const b of boxes) {
     if (feet >= b.top - 0.4) continue
     const cx = THREE.MathUtils.clamp(p.x, b.x0, b.x1), cz = THREE.MathUtils.clamp(p.z, b.z0, b.z1)
@@ -285,12 +285,12 @@ function pushOut(p: THREE.Vector3, rad: number, boxes: Box[], feet: number) {
   }
   p.x = THREE.MathUtils.clamp(p.x, -B, B); p.z = THREE.MathUtils.clamp(p.z, -B, B)
 }
-const groundAt = (x: number, z: number, feet: number, boxes: Box[]) => {
+export const groundAt = (x: number, z: number, feet: number, boxes: Box[]) => {
   let g = 0
   for (const b of boxes) if (x > b.x0 - 0.2 && x < b.x1 + 0.2 && z > b.z0 - 0.2 && z < b.z1 + 0.2 && b.top <= feet + 0.45 && b.top > g) g = b.top
   return g
 }
-const blocked = (x: number, z: number, boxes: Box[]) => boxes.some((b) => x > b.x0 - 0.6 && x < b.x1 + 0.6 && z > b.z0 - 0.6 && z < b.z1 + 0.6)
+export const blocked = (x: number, z: number, boxes: Box[]) => boxes.some((b) => x > b.x0 - 0.6 && x < b.x1 + 0.6 && z > b.z0 - 0.6 && z < b.z1 + 0.6)
 
 function Loop({ spec, city, onHitMarker }: { spec: BossSpec; city: ReturnType<typeof buildCity>; onHitMarker: (k: 'cap' | 'real' | 'boss' | 'shield') => void }) {
   const { camera, gl } = useThree()

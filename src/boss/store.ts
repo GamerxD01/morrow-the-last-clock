@@ -24,6 +24,11 @@ interface S {
   feed: Feed[]
   ended: boolean
   seen: string[]
+  flasks: number; deaths: number; dead: boolean; life: number
+  die: () => void
+  useFlask: () => boolean
+  hurt: (dmg: number, why: string) => void
+  msg: null | { text: string; troll: boolean; id: number }
   forge: (problem: string) => Promise<void>
   open: (id: string) => Promise<boolean>
   setSpec: (s: BossSpec) => void
@@ -47,7 +52,7 @@ export const useBoss = create<S>((set, get) => ({
   screen: 'title', problem: '', spec: null, model: '', runId: 0,
   hp: 100, score: 0, combo: 0, bestCombo: 0, shots: 0, hits: 0, capped: 0, wrongShots: 0, believed: 0, spared: 0,
   shards: [false, false, false], bossHp: 1, bossMax: 1, bossPhase: 0, buff: 0, startedAt: 0, ms: 0, won: false,
-  banner: null, bannerSub: null, feed: [], ended: false, seen: [],
+  banner: null, bannerSub: null, feed: [], ended: false, seen: [], flasks: 3, deaths: 0, dead: false, life: 0, msg: null,
 
   forge: async (problem) => {
     set({ screen: 'forging', problem })
@@ -76,7 +81,7 @@ export const useBoss = create<S>((set, get) => ({
     if (!s) return
     set({
       screen: 'play', runId: get().runId + 1, hp: 100, score: 0, combo: 0, bestCombo: 0, shots: 0, hits: 0, capped: 0, wrongShots: 0, believed: 0, spared: 0,
-      shards: [false, false, false], bossHp: s.hp, bossMax: s.hp, bossPhase: 0, buff: 0, startedAt: performance.now(), ms: 0, won: false, feed: [], ended: false, seen: [],
+      shards: [false, false, false], bossHp: s.hp, bossMax: s.hp, bossPhase: 0, buff: 0, startedAt: performance.now(), ms: 0, won: false, feed: [], ended: false, seen: [], flasks: 3, deaths: 0, dead: false, life: get().life + 1,
     })
     get().flash(s.name, 'Find the 3 Truth Shards to break its shield', 2600)
     speak(s.intro)
@@ -107,7 +112,7 @@ export const useBoss = create<S>((set, get) => ({
     } else {
       set({ shots: s.shots + 1, hits: s.hits + 1, wrongShots: s.wrongShots + 1, combo: 0, hp: Math.max(0, s.hp - 10), score: Math.max(0, s.score - 50) })
       get().log(`❌ That was NO CAP: "${hit.text}" −10 HP`, 'bad')
-      if (get().hp <= 0) get().finish(false)
+      if (get().hp <= 0) get().die()
     }
   },
 
@@ -116,7 +121,7 @@ export const useBoss = create<S>((set, get) => ({
     if (c.cap) {
       set({ hp: Math.max(0, s.hp - 14), combo: 0, believed: s.believed + 1 })
       get().log(`😵 You believed: "${c.text}" −14 HP`, 'bad')
-      if (get().hp <= 0) get().finish(false)
+      if (get().hp <= 0) get().die()
     } else {
       set({ spared: s.spared + 1, hp: Math.min(100, s.hp + 10), buff: 3, score: s.score + 80 })
       get().log(`🤝 Truth absorbed: "${c.text}" +10 HP · next 3 boss hits ×2`, 'good')
@@ -127,7 +132,7 @@ export const useBoss = create<S>((set, get) => ({
     const s = get()
     set({ hp: Math.max(0, s.hp - 9), combo: 0 })
     get().log('💥 A lie hit you −9 HP', 'bad')
-    if (get().hp <= 0) get().finish(false)
+    if (get().hp <= 0) get().die()
   },
 
   shard: (i) => {
@@ -164,8 +169,38 @@ export const useBoss = create<S>((set, get) => ({
     } else {
       set({ bossHp: Math.min(s.bossMax, s.bossHp + 3), combo: 0, hp: Math.max(0, s.hp - 6), shots: s.shots + 1, hits: s.hits + 1, wrongShots: s.wrongShots + 1 })
       get().log('❌ It was telling the truth. Boss heals +3', 'bad')
-      if (get().hp <= 0) get().finish(false)
+      if (get().hp <= 0) get().die()
     }
+  },
+
+  die: () => {
+    const s = get()
+    if (s.ended || s.dead) return
+    set({ dead: true, deaths: s.deaths + 1, combo: 0, hp: 0 })
+    sfx('bad')
+    const lines = s.spec!.phases[s.bossPhase].boss
+    speak(lines[Math.floor(Math.random() * lines.length)].text)
+    setTimeout(() => {
+      if (get().ended) return
+      set({ dead: false, hp: 100, flasks: 3, bossHp: get().bossMax, bossPhase: 0, buff: 0, life: get().life + 1 })
+      get().flash('YOU RESTED AT THE CHAI TAPRI', 'Enemies respawned. Your shards are still yours.', 2200)
+    }, 3400)
+  },
+
+  hurt: (dmg, why) => {
+    const s = get()
+    if (s.ended || s.dead) return
+    set({ hp: Math.max(0, s.hp - dmg), combo: 0 })
+    if (why) get().log(`💥 ${why} −${dmg}`, 'bad')
+    if (get().hp <= 0) get().die()
+  },
+
+  useFlask: () => {
+    const s = get()
+    if (s.flasks <= 0 || s.hp >= 100 || s.dead) return false
+    set({ flasks: s.flasks - 1, hp: Math.min(100, s.hp + 45) })
+    sfx('good')
+    return true
   },
 
   flash: (title, sub, ms = 1600) => {

@@ -4,7 +4,8 @@ import { useCap } from './cap/state'
 import { probeAI } from './game/ai'
 import { CapEnd, CapPlay, CapTitle } from './cap/Screens'
 import { useBoss } from './boss/store'
-import { BossEnd, BossPlay, BossTitle, Forging, Intro, Unsafe } from './boss/Screens'
+import { BossEnd, BossTitle, Forging, Intro, Unsafe } from './boss/Screens'
+import { SoulsPlay } from './souls/Play'
 
 function Arcade({ onBack }: { onBack: () => void }) {
   const phase = useCap((s) => s.phase)
@@ -41,7 +42,7 @@ export default function App() {
           {screen === 'forging' && <Forging />}
           {screen === 'unsafe' && <Unsafe />}
           {screen === 'intro' && <Intro />}
-          {screen === 'play' && <BossPlay />}
+          {screen === 'play' && <SoulsPlay />}
           {screen === 'end' && <BossEnd />}
         </motion.div>
       </AnimatePresence>

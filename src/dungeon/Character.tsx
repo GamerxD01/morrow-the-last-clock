@@ -12,6 +12,7 @@ const KEEP: Partial<Record<CharName, string[]>> = {
   Rogue_Hooded: [],
   Barbarian: ['1H_Axe', 'Barbarian_Round_Shield'],
   Skeleton_Warrior: ['Skeleton_Blade'],
+  q_Hooded: ['Sword'],
 }
 const PROPS = /sword|shield|axe|knife|crossbow|wand|staff|spellbook|throwable|mug|blade|arrow|quiver|gun|pistol|rifle/i
 
@@ -50,7 +51,7 @@ export function Character({ name, anim = 'Idle', speed = 1, tint, nonce = 0, onR
     const next = actions[anim] ?? actions.Idle
     if (!next) return
     const prev = current.current ? actions[current.current] : null
-    const once = /Attack|Hit|Death|Cheer|Interact|PickUp|Spellcast_Shoot|Use_Item|Jump_Full|Dodge|Spawn|Punch|Kick|Roll|Recieve/.test(anim)
+    const once = /Attack|Hit|Death|Cheer|Interact|PickUp|Spellcast_Shoot|Use_Item|Jump_Full|Dodge|Spawn|Punch|Kick|Roll|Recieve|Slash/.test(anim)
     next.reset().setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity)
     next.clampWhenFinished = once
     next.timeScale = speed
