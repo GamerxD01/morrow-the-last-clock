@@ -51,6 +51,7 @@
   .ai-chips button:hover{color:#ffe3ac;border-color:#edce94}
   .ai-go{font:18px Georgia,serif;letter-spacing:.12em;color:#ffe3ac;background:linear-gradient(90deg,transparent,#b1884942,transparent);border:none;border-block:1px solid #edce94b0;padding:12px 34px;cursor:pointer}
   .ai-skip{display:block;margin:18px auto 0;font:700 17px Georgia,serif;letter-spacing:.18em;text-transform:uppercase;color:#f3e2c8;background:#0d1016cc;border:1px solid #cdaa71aa;padding:12px 26px;cursor:pointer}.ai-skip:hover{color:#ffe3ac;border-color:#edce94}
+  .ai-back{position:fixed;top:18px;left:20px;z-index:61;font:700 14px Georgia,serif;letter-spacing:.14em;text-transform:uppercase;color:#f3e2c8;background:#0d1016cc;border:1px solid #cdaa71aa;padding:9px 16px;cursor:pointer}.ai-back:hover{color:#ffe3ac;border-color:#edce94}
   .ai-wait{color:#e0c08a;letter-spacing:.2em;font-size:14px;animation:aiPulse 1.6s ease-in-out infinite}
   @keyframes aiPulse{50%{opacity:.4}}
   #ai-letter{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-1.2deg);z-index:58;width:min(520px,86vw);padding:34px 40px;color:#2a1c10;font:17px/1.6 Georgia,serif;background:radial-gradient(ellipse at 30% 20%,#f6e9cc,#e2cc9c 70%,#c9ab74);box-shadow:0 30px 90px #000c,inset 0 0 60px #9a6e3a55;opacity:0;transition:opacity 1s,transform 1s;pointer-events:none}
@@ -83,7 +84,7 @@
   /* ---------- 1. intake before the shift ---------- */
   function intake(resume) {
     const el = document.createElement('div'); el.id = 'ai-intake'
-    el.innerHTML = `<div class="box">
+    el.innerHTML = `<button class="ai-back" id="ai-menu" type="button">‹ Main menu · Esc</button><div class="box">
       <div class="ai-eyebrow">Before you clock in</div>
       <div class="ai-h">What keeps you here after hours?</div>
       <p class="ai-p">Type a real problem from your life. The Chairman will use it against you, and you will write your way out of it.</p>
@@ -96,7 +97,11 @@
     const q = el.querySelector('#ai-q')
     setTimeout(() => q.focus(), 50)
     el.querySelectorAll('.ai-chips button').forEach((b) => (b.onclick = () => { q.value = b.textContent; q.focus() }))
-    const done = () => { el.remove(); resume() }
+    const onKey = (e) => { if (e.key === 'Escape' && el.isConnected) { e.preventDefault(); e.stopImmediatePropagation(); cancel() } }
+    const cancel = () => { window.removeEventListener('keydown', onKey, true); el.remove(); S.asked = false }
+    window.addEventListener('keydown', onKey, true)
+    el.querySelector('#ai-menu').onclick = cancel
+    const done = () => { window.removeEventListener('keydown', onKey, true); el.remove(); resume() }
     el.querySelector('#ai-skip').onclick = () => { S.data = FALLBACK; S.problem = ''; done() }
     const go = async (ev) => {
       ev?.preventDefault()
@@ -104,7 +109,7 @@
       if (problem.length < 3) { q.focus(); return }
       if (CRISIS.test(problem)) {
         el.querySelector('.box').innerHTML = `<div class="ai-eyebrow">This one is too real for a game</div><div class="ai-h">You deserve a real person</div><p class="ai-p">What you wrote sounds heavy. If you are in India you can call Tele-MANAS, free and 24/7, on <b>14416</b> or <b>1-800-891-4416</b>. Elsewhere, your local crisis line can help. Talking to someone you trust counts too.</p><button class="ai-go" id="ai-back">Back</button>`
-        el.querySelector('#ai-back').onclick = () => { el.remove() }
+        el.querySelector('#ai-back').onclick = cancel
         return
       }
       S.problem = problem
@@ -195,8 +200,11 @@
       <div class="card"><div class="rating">${esc(rating)}</div><p class="ai-p">${esc(text)}</p>${r?.habit ? `<p class="ai-p" style="color:#e0c08a">${esc(r.habit)}</p>` : ''}
       <div class="stats"><span>${st.shift_time}</span><span>${st.deaths} deaths</span><span>${st.perfect_parries} parries</span><span>${st.phone_swipes} swipes</span><span>${st.bells_deferred} deferred</span></div></div>
       ${S.problem ? `<div class="ai-eyebrow" style="margin-top:22px">Your real way out · “${esc(S.problem)}”</div><ol>${d.plan.map((p) => `<li>${esc(p)}</li>`).join('')}</ol>` : ''}
-      <button class="ai-go" id="ai-close" style="margin-top:22px">${won ? 'Clock out' : 'Back to the shift'}</button>`
-    el.querySelector('#ai-close').onclick = () => el.remove()
+      <button class="ai-go" id="ai-close" style="margin-top:22px">${won ? 'Clock out' : 'Back to the shift'} · Esc</button>`
+    const rk = (e) => { if (e.key === 'Escape' && el.isConnected) { e.preventDefault(); e.stopImmediatePropagation(); close() } }
+    const close = () => { window.removeEventListener('keydown', rk, true); el.remove() }
+    window.addEventListener('keydown', rk, true)
+    el.querySelector('#ai-close').onclick = close
   }
 
   // a new shift from the title asks again (fresh problem possible)
