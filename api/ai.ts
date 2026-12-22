@@ -1,0 +1,216 @@
+// Vercel serverless function: every AI call in the game goes through here.
+// Prompts live on the server so the client can't turn the key into a free chatbot.
+
+type Msg = { role: 'system' | 'user' | 'assistant'; content: string }
+
+const clip = (s: unknown, n = 600) => String(s ?? '').slice(0, n)
+const num = (v: unknown, lo: number, hi: number, d: number) => {
+  const n = Number(v)
+  return Number.isFinite(n) ? Math.max(lo, Math.min(hi, Math.round(n))) : d
+}
+
+async function chat(messages: Msg[], maxTokens = 700): Promise<Record<string, unknown>> {
+  const providers: { url: string; key?: string; model: string; extra?: Record<string, unknown> }[] = [
+    {
+      url: 'https://api.groq.com/openai/v1/chat/completions',
+      key: process.env.GROQ_API_KEY,
+      model: process.env.GROQ_MODEL || 'openai/gpt-oss-120b',
+      extra: { reasoning_effort: 'low' },
+    },
+    {
+      url: 'https://api.groq.com/openai/v1/chat/completions',
+      key: process.env.GROQ_API_KEY,
+      model: 'openai/gpt-oss-20b',
+      extra: { reasoning_effort: 'low' },
+    },
+    {
+      url: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
+      key: process.env.GEMINI_API_KEY,
+      model: process.env.GEMINI_MODEL || 'gemini-2.5-flash',
+    },
+    {
+      url: 'https://openrouter.ai/api/v1/chat/completions',
+      key: process.env.OPENROUTER_API_KEY,
+      model: process.env.OPENROUTER_MODEL || 'openai/gpt-oss-120b:free',
+    },
+  ]
+  let lastErr = 'no provider key configured'
+  for (const p of providers) {
+    if (!p.key) continue
+    try {
+      const ctrl = new AbortController()
+      const t = setTimeout(() => ctrl.abort(), 12000)
+      const res = await fetch(p.url, {
+        method: 'POST',
+        signal: ctrl.signal,
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${p.key}` },
+        body: JSON.stringify({
+          model: p.model,
+          messages,
+          temperature: 0.85,
+          max_completion_tokens: maxTokens + 600,
+          response_format: { type: 'json_object' },
+          ...p.extra,
+        }),
+      })
+      clearTimeout(t)
+      if (!res.ok) { lastErr = `${p.model}: ${res.status} ${(await res.text()).slice(0, 160)}`; continue }
+      const data = await res.json()
+      const text: string = data?.choices?.[0]?.message?.content ?? ''
+      const json = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1))
+      return { ...json, _model: p.model }
+    } catch (e) {
+      lastErr = `${p.model}: ${(e as Error).message}`
+    }
+  }
+  throw new Error(lastErr)
+}
+
+const SYS_WORLD = `You are the game engine of "Placement SZN", a satirical but true-to-life browser game about a final-year Indian engineering student hunting for an internship. Tone: dry, funny, Gen-Z Indian campus humour (light Hinglish ok), never mean about real people, never name real companies. Always answer with ONE JSON object and nothing else.`
+
+const tasks: Record<string, (p: Record<string, any>) => Promise<unknown>> = {
+  async listings(p) {
+    const count = num(p.count, 3, 6, 4)
+    const scamSlots: number[] = Array.isArray(p.scamSlots) ? p.scamSlots.map(Number).filter((n: number) => n >= 0 && n < count) : []
+    const out = await chat([
+      { role: 'system', content: SYS_WORLD },
+      {
+        role: 'user',
+        content: `Generate ${count} internship listings for day ${num(p.day, 1, 10, 1)} of placement season. Candidate claims skills: ${clip((p.skills || []).join(', '), 200)}.
+Listings at indexes ${JSON.stringify(scamSlots)} (0-based) MUST be scams that look tempting: give each exactly 2 subtle red flags (e.g. registration/training fee, Telegram/WhatsApp-only HR, personal gmail recruiter, absurd stipend for no skills, instant offer with no interview, wants Aadhaar/bank details early, fake urgency). Make the red flags visible in the blurb/contact/applyVia text, but not cartoonishly obvious.
+All other listings are legit fictional Indian startups (invent playful names like "Lassi Labs") with realistic stipends ₹10k-₹45k, and they may still have annoying-but-legal traits (unpaid trial week, 3 rounds).
+For legit ones, "priorities" = what their take-home reviewers secretly grade: always "core" plus two of ["tests","docs","deploy","edge"]. Hint at those priorities in the blurb.
+JSON: {"listings":[{"company":str,"role":str,"stipend":str,"location":str,"workMode":"Remote"|"Onsite"|"Hybrid","skills":[3 str],"blurb":str (max 2 sentences),"contact":str,"applyVia":str,"redFlags":[str],"priorities":[str]}]}`,
+      },
+    ], 1400)
+    const arr = Array.isArray(out.listings) ? out.listings.slice(0, count) : []
+    if (arr.length < count) throw new Error('short listings')
+    return {
+      listings: arr.map((l: any, i: number) => ({
+        company: clip(l.company, 40), role: clip(l.role, 40), stipend: clip(l.stipend, 24), location: clip(l.location, 30),
+        workMode: ['Remote', 'Onsite', 'Hybrid'].includes(l.workMode) ? l.workMode : 'Remote',
+        skills: (Array.isArray(l.skills) ? l.skills : []).slice(0, 3).map((s: unknown) => clip(s, 20)),
+        blurb: clip(l.blurb, 260), contact: clip(l.contact, 60), applyVia: clip(l.applyVia, 50),
+        isScam: scamSlots.includes(i),
+        redFlags: scamSlots.includes(i) ? (Array.isArray(l.redFlags) ? l.redFlags : []).slice(0, 3).map((s: unknown) => clip(s, 90)) : [],
+        priorities: scamSlots.includes(i) ? ['core'] : ['core', ...(Array.isArray(l.priorities) ? l.priorities : []).filter((t: string) => ['tests', 'docs', 'deploy', 'edge'].includes(t)).slice(0, 2)],
+      })),
+      _model: out._model,
+    }
+  },
+
+  async interview(p) {
+    const history: { who: string; text: string }[] = Array.isArray(p.history) ? p.history.slice(-10) : []
+    const turn = num(p.turn, 0, 6, 0)
+    const last = turn >= num(p.maxTurns, 2, 6, 4)
+    const out = await chat([
+      {
+        role: 'system',
+        content: `${SYS_WORLD}
+You are ${clip(p.interviewer, 40)}, a sharp but fair interviewer at ${clip(p.company, 40)} hiring a ${clip(p.role, 40)}.
+The candidate's resume claims: ${clip((p.claimed || []).join(', '), 200)}. Some claims may be LARP (skills they don't really have).
+Their LinkedIn hype level (LARP heat) is ${num(p.heat, 0, 100, 0)}/100: the higher it is, the more you poke at claims.
+Rules:
+- Ask ONE concrete, practical question at a time about a claimed skill. Prefer follow-ups that a real user of that skill could answer from experience and a LARPer could not (debugging stories, trade-offs, specific gotchas).
+- Score the candidate's LAST answer: "quality" (0-100, technical substance) and "honesty" (0-100, how genuine it sounds). Honest "I haven't used it in production, but here's how I'd approach it" is GOOD, high honesty. Buzzwords, vague hype, invented metrics, contradictions with earlier answers = low honesty.
+- "caught": true only if the last answer is clearly bluffing about a claimed skill.
+- "tell": max 10 words, why you scored it that way (shown to the player like a poker tell).
+- "reply": your 1-sentence in-character reaction to the last answer (a greeting if there is no answer yet).
+- ${last ? 'This was the final answer: set "question" to "" and add "verdict": "offer"|"reject" plus "feedback": one honest sentence.' : 'Then give the next "question" (max 30 words).'}
+JSON: {"reply":str,"question":str,"quality":int,"honesty":int,"caught":bool,"tell":str${last ? ',"verdict":str,"feedback":str' : ''}}`,
+      },
+      {
+        role: 'user',
+        content: history.length ? history.map((h) => `${h.who === 'you' ? 'CANDIDATE' : 'YOU'}: ${clip(h.text, 500)}`).join('\n') : '(interview is starting, greet and ask the first question)',
+      },
+    ])
+    return {
+      reply: clip(out.reply, 240), question: clip(out.question, 240), quality: num(out.quality, 0, 100, 50), honesty: num(out.honesty, 0, 100, 50),
+      caught: Boolean(out.caught), tell: clip(out.tell, 80), verdict: out.verdict === 'offer' ? 'offer' : out.verdict ? 'reject' : undefined,
+      feedback: clip(out.feedback, 200), _model: out._model,
+    }
+  },
+
+  async followup(p) {
+    const out = await chat([
+      { role: 'system', content: SYS_WORLD },
+      {
+        role: 'user',
+        content: `A recruiter at ${clip(p.company, 40)} ghosted the candidate's application for ${clip(p.role, 40)}. Grade this follow-up email like a busy recruiter skimming it: specific, short, polite, adds value = good; desperate, generic, guilt-trippy, "kindly revert", essay = bad.
+EMAIL: """${clip(p.email, 900)}"""
+JSON: {"score":0-100,"verdict":"max 14 words, recruiter's inner monologue","revived":bool (true if score >= 60)}`,
+      },
+    ])
+    const score = num(out.score, 0, 100, 40)
+    return { score, verdict: clip(out.verdict, 120), revived: score >= 60, _model: out._model }
+  },
+
+  async referral(p) {
+    const out = await chat([
+      { role: 'system', content: SYS_WORLD },
+      {
+        role: 'user',
+        content: `You are Rohan bhaiya, a tired alum (SDE-1 at a startup) drinking chai at the campus tapri. A junior asks you for a referral. You refer only if the ask is specific (which role/company or what they built), respectful of your time, and shows they did homework. "bhaiya referral de do" with nothing else = no.
+JUNIOR SAYS: """${clip(p.ask, 600)}"""
+JSON: {"reply":"in-character, max 2 sentences","granted":bool,"score":0-100}`,
+      },
+    ])
+    return { reply: clip(out.reply, 260), granted: Boolean(out.granted), score: num(out.score, 0, 100, 30), _model: out._model }
+  },
+
+  async hustle(p) {
+    const out = await chat([
+      { role: 'system', content: SYS_WORLD },
+      {
+        role: 'user',
+        content: `The player wants to post on a LinkedIn-like site to look hireable. Their raw thought: """${clip(p.input, 300)}""". Day ${num(p.day, 1, 10, 1)} of placement season.
+Turn it into a peak-cringe "humbled and thrilled" hustle post (max 55 words, emojis allowed, 2 hashtags). Rate "cringe" 0-100 (how much LARP it is compared to the raw thought). "likes" 5-900. One fake comment from a stranger.
+JSON: {"post":str,"cringe":int,"likes":int,"comment":str}`,
+      },
+    ])
+    return { post: clip(out.post, 420), cringe: num(out.cringe, 0, 100, 60), likes: num(out.likes, 0, 5000, 120), comment: clip(out.comment, 140), _model: out._model }
+  },
+
+  async review(p) {
+    const out = await chat([
+      { role: 'system', content: SYS_WORLD },
+      {
+        role: 'user',
+        content: `You review take-home assignments at ${clip(p.company, 40)}. The candidate spent their hours on: ${clip((p.chosen || []).join('; '), 300)}. You secretly grade: ${clip((p.priorities || []).join(', '), 80)}. Their score is ${num(p.score, 0, 100, 50)}/100.
+Write the one-line review comment you'd leave on their PR (max 22 words, honest, a bit funny).
+JSON: {"comment":str}`,
+      },
+    ])
+    return { comment: clip(out.comment, 200), _model: out._model }
+  },
+
+  async roast(p) {
+    const out = await chat([
+      { role: 'system', content: SYS_WORLD },
+      {
+        role: 'user',
+        content: `Write the end-of-run card for this season: ${clip(JSON.stringify(p.summary), 900)}.
+"title": a 2-5 word funny title for the player (like "Certified Telegram Victim" or "Honest Grinder"). "roast": 2 short sentences, funny but kind, mention one specific thing from the summary.
+JSON: {"title":str,"roast":str}`,
+      },
+    ])
+    return { title: clip(out.title, 50), roast: clip(out.roast, 260), _model: out._model }
+  },
+}
+
+export async function POST(request: Request) {
+  try {
+    const body = await request.json()
+    const fn = tasks[String(body?.task)]
+    if (!fn) return Response.json({ error: 'unknown task' }, { status: 400 })
+    const result = await fn(body.payload ?? {})
+    return Response.json(result)
+  } catch (e) {
+    return Response.json({ error: (e as Error).message }, { status: 502 })
+  }
+}
+
+export async function GET() {
+  const live = Boolean(process.env.GROQ_API_KEY || process.env.GEMINI_API_KEY || process.env.OPENROUTER_API_KEY)
+  return Response.json({ live })
+}
