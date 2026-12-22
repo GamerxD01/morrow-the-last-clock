@@ -19,6 +19,13 @@ Built for **Larpathon 2026**: *turn your real problem into a playable game.* The
 - **Jobs and NPCs:** Ivo forges a real sword (+13 damage) to replace your letter opener. Tarn turns two plates into armour and a stronger shield. Lata's stew and Wren's water keep you going. Choose a job or a dragon to follow in your journal.
 - **Voiced cutscenes and dialogue** with subtitles, a valley map, a torch, a daily contract and difficulty settings.
 
+## Added during the jam
+
+- **Real-problem intake (AI):** before the shift you type what keeps *you* after hours. The AI writes your resignation letter (shown as a parchment scroll), the Chairman's taunts, and the HR reports filed when you swipe your phone, all about your problem.
+- **AI performance review:** when you resign (or fall to the Chairman), he writes your review from your real stats: deaths, parries, phone swipes, deferred bells and how predictable you were. You also get a 3-step real-world exit plan.
+- **Save slots:** three named files from the title, the pause menu or F5. Load one to return to the gate with your gear and duties.
+- **Commendations:** 15 achievements, such as *Boundary Setter* (10 parries), *Clean Exit* (resign without touching the phone) and *Leaves At Six Sharp*.
+
 ## Controls
 
 | Action | Keys |
@@ -34,6 +41,7 @@ Built for **Larpathon 2026**: *turn your real problem into a playable game.* The
 | Stew / water | 1 / 2 |
 | Phone feed | P |
 | Combat lock / pause | L / Esc |
+| Save slots | F5 |
 
 Touch: left stick to run, drag on the right to look, plus on-screen buttons.
 
