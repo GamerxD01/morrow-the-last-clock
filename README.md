@@ -12,7 +12,7 @@ A dark-fantasy, first-person souls-like about the resignation letter you never s
 <br>
 
 [![Play now](https://img.shields.io/badge/▶_PLAY_NOW-in_your_browser-e0c08a?style=for-the-badge&labelColor=0b0d12)](https://morrow-after-hours.vercel.app)
-[![Watch the demo](https://img.shields.io/badge/🎬_WATCH-90s_demo-a8161a?style=for-the-badge&labelColor=0b0d12)](docs/morrow-demo.mp4)
+[![Watch on YouTube](https://img.shields.io/badge/▶_WATCH-on_YouTube-ff0000?style=for-the-badge&logo=youtube&logoColor=white&labelColor=0b0d12)](https://www.youtube.com/watch?v=QyQh4UeZw8k)
 [![Larpathon 2026](https://img.shields.io/badge/LARPATHON-2026-8a7a5a?style=for-the-badge&labelColor=0b0d12)](#)
 
 ![AI](https://img.shields.io/badge/AI-Groq_gpt--oss--120b-f55036?style=flat-square)
@@ -88,6 +88,7 @@ flowchart LR
 ## ✦ Also in the box
 
 - 🎙️ **Voiced cutscenes and dialogue**, with subtitles
+- 🎵 **The cathedral's music on the main menu**
 - 💾 **Three save slots**, from the title screen, the pause menu or <kbd>F5</kbd>
 - 🏅 **15 Commendations**, such as *Boundary Setter* (10 parries), *Clean Exit* (resign without touching the phone) and *Leaves At Six Sharp*
 - 🗺️ A valley **map**, a **journal** of jobs and dragons, and a **torch**
@@ -118,7 +119,8 @@ morrow/
 ├── index.html     the whole game in one file: WebGL, cathedral and valley, combat, voice
 ├── ai-layer.js    real-problem intake, AI letter, taunts, HR reports, performance review
 ├── slots.js       three save slots on top of the camp autosave
-└── feats.js       15 commendations
+├── feats.js       15 commendations
+└── title-music.js the in-game cathedral music, looped on the main menu
 api/
 └── ai.ts          Vercel function: Groq gpt-oss-120b, falling back to 20b, Gemini, OpenRouter
 docs/              demo video, banner, screenshots
@@ -142,8 +144,8 @@ For the full AI experience, deploy to Vercel with `GROQ_API_KEY` set.
 ## ✦ The demo
 
 <div align="center">
-<a href="docs/morrow-demo.mp4"><img src="docs/boss.jpg" alt="Watch the 90-second demo" width="80%"></a>
-<br><b><a href="docs/morrow-demo.mp4">▶ Watch the 90-second demo</a></b>
+<a href="https://www.youtube.com/watch?v=QyQh4UeZw8k"><img src="https://img.youtube.com/vi/QyQh4UeZw8k/maxresdefault.jpg" alt="Watch the 90-second demo on YouTube" width="80%"></a>
+<br><b><a href="https://www.youtube.com/watch?v=QyQh4UeZw8k">▶ Watch the 90-second demo on YouTube</a></b> · <sub><a href="docs/morrow-demo.mp4">or the MP4 in this repo</a></sub>
 </div>
 
 ---

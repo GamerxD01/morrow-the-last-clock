@@ -22,7 +22,7 @@ A frozen office cathedral, a Chairman who learns how you fight, and the resignat
 
 - Play: https://morrow-after-hours.vercel.app
 - Repo: https://github.com/GamerxD01/morrow-the-last-clock
-- Demo video: Morrow-Last-Minute-Demo.mp4 (90 s), uploaded to YouTube
+- Demo video: https://www.youtube.com/watch?v=QyQh4UeZw8k
 
 ## Checklist before 6:00 PM IST
 

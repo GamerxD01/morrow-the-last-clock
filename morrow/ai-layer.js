@@ -29,7 +29,18 @@
   const css = document.createElement('style')
   css.textContent = `
   #ai-intake,#ai-review{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,#151820f2,#06070af7 70%);color:#fff4df;font-family:Georgia,'Times New Roman',serif}
-  #ai-intake .box,#ai-review .box{width:min(720px,92vw);text-align:center}
+  #ai-intake,#ai-review{overflow-y:auto;touch-action:pan-y;padding:16px 0}
+  #ai-intake .box,#ai-review .box{width:min(720px,92vw);text-align:center;margin:auto}
+  @media(max-height:560px){
+   #ai-intake .ai-h,#ai-review .ai-h{font-size:24px;margin:.2em 0}
+   #ai-intake .ai-p{font-size:13px;margin:.2em auto .6em}
+   #ai-q{font-size:15px;padding:9px 12px}
+   .ai-chips{margin:8px 0 10px;gap:5px}.ai-chips button{font-size:11px;padding:4px 8px}
+   .ai-chips button:nth-child(n+4){display:none}
+   .ai-go{font-size:15px;padding:8px 24px}.ai-skip{margin-top:8px;font-size:14px;padding:8px 18px}
+   #ai-review .card{padding:10px 6px}#ai-review ol{margin-top:8px;font-size:13px}
+   #ai-letter{padding:18px 22px;font-size:14px;max-height:88vh;overflow:hidden}
+  }
   .ai-eyebrow{color:#e0c08a;letter-spacing:.35em;text-transform:uppercase;font-size:12px}
   .ai-h{font-weight:400;font-size:clamp(26px,4.2vw,44px);letter-spacing:.06em;margin:.4em 0 .2em;background:linear-gradient(#fff6e5 25%,#d2b890 76%,#a68a63);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
   .ai-p{color:#e8dcc4cc;font-size:16px;line-height:1.55;margin:.4em auto 1.2em;max-width:560px}
@@ -39,7 +50,7 @@
   .ai-chips button{font:13px Georgia,serif;color:#e8dcc4b0;border:1px solid #cdaa7155;padding:6px 12px;background:none;cursor:pointer}
   .ai-chips button:hover{color:#ffe3ac;border-color:#edce94}
   .ai-go{font:18px Georgia,serif;letter-spacing:.12em;color:#ffe3ac;background:linear-gradient(90deg,transparent,#b1884942,transparent);border:none;border-block:1px solid #edce94b0;padding:12px 34px;cursor:pointer}
-  .ai-skip{display:block;margin:16px auto 0;font:12px Georgia,serif;letter-spacing:.25em;text-transform:uppercase;color:#e8dcc480;background:none;border:none;cursor:pointer}
+  .ai-skip{display:block;margin:18px auto 0;font:700 17px Georgia,serif;letter-spacing:.18em;text-transform:uppercase;color:#f3e2c8;background:#0d1016cc;border:1px solid #cdaa71aa;padding:12px 26px;cursor:pointer}.ai-skip:hover{color:#ffe3ac;border-color:#edce94}
   .ai-wait{color:#e0c08a;letter-spacing:.2em;font-size:14px;animation:aiPulse 1.6s ease-in-out infinite}
   @keyframes aiPulse{50%{opacity:.4}}
   #ai-letter{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-1.2deg);z-index:58;width:min(520px,86vw);padding:34px 40px;color:#2a1c10;font:17px/1.6 Georgia,serif;background:radial-gradient(ellipse at 30% 20%,#f6e9cc,#e2cc9c 70%,#c9ab74);box-shadow:0 30px 90px #000c,inset 0 0 60px #9a6e3a55;opacity:0;transition:opacity 1s,transform 1s;pointer-events:none}
