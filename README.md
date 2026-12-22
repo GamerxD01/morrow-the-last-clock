@@ -1,54 +1,159 @@
-# MORROW · After Hours
+<div align="center">
 
-**A dark-fantasy, first-person browser game about trying to quit a job that won't let you go.**
+<img src="docs/banner.jpg" alt="MORROW · The Last Minute" width="100%">
 
-Six o'clock never comes. The office has frozen into a cathedral, three bells hold the clock at the end of the workday, and somewhere at the top the **Chairman** is waiting for your resignation letter. He learns how you fight.
+# M O R R O W
+### *After Hours · the last minute*
 
-Built for **Larpathon 2026**: *turn your real problem into a playable game.* The real problem here is burnout, the hour that never ends: overtime, HR reports, a phone that keeps pulling you back in, and the fear of actually handing in the letter.
+**It's 5:59 PM. It has been 5:59 PM for a very long time.**
 
-▶ **Play:** https://morrow-after-hours.vercel.app
+A dark-fantasy, first-person souls-like about the resignation letter you never sent.
 
-## How it plays
+<br>
 
-- **Explore the valley** and resolve the **three bells**. Defeat each bell's keeper to gain a power and refill your flasks, or **hold E to defer it**: the keeper vanishes, but the Chairman takes their weapon.
-- **Souls-style combat:** strikes in threes, a shield you can raise for a parry, dodges, stamina, and healing flasks.
-  - Raise your shield on **gold** attacks to stagger the attacker.
-  - Dodge **purple** attacks and vary your direction, because **enemies learn your habits**.
-  - After blocking a weapon, keep guarding and tap Strike to shield-bash.
-- **Your phone (P):** swipe the feed for stamina, but every sixth swipe lets HR send the Chairman another attack.
-- **Jobs and NPCs:** Ivo forges a real sword (+13 damage) to replace your letter opener. Tarn turns two plates into armour and a stronger shield. Lata's stew and Wren's water keep you going. Choose a job or a dragon to follow in your journal.
-- **Voiced cutscenes and dialogue** with subtitles, a valley map, a torch, a daily contract and difficulty settings.
+[![Play now](https://img.shields.io/badge/▶_PLAY_NOW-in_your_browser-e0c08a?style=for-the-badge&labelColor=0b0d12)](https://morrow-after-hours.vercel.app)
+[![Watch the demo](https://img.shields.io/badge/🎬_WATCH-90s_demo-a8161a?style=for-the-badge&labelColor=0b0d12)](docs/morrow-demo.mp4)
+[![Larpathon 2026](https://img.shields.io/badge/LARPATHON-2026-8a7a5a?style=for-the-badge&labelColor=0b0d12)](#)
 
-## Added during the jam
+![AI](https://img.shields.io/badge/AI-Groq_gpt--oss--120b-f55036?style=flat-square)
+![WebGL](https://img.shields.io/badge/WebGL-one_HTML_file-5586a4?style=flat-square)
+![Install](https://img.shields.io/badge/install-none-2f7d4f?style=flat-square)
+![Touch](https://img.shields.io/badge/touch-supported-6a4a24?style=flat-square)
 
-- **Real-problem intake (AI):** before the shift you type what keeps *you* after hours. The AI writes your resignation letter (shown as a parchment scroll), the Chairman's taunts, and the HR reports filed when you swipe your phone, all about your problem.
-- **AI performance review:** when you resign (or fall to the Chairman), he writes your review from your real stats: deaths, parries, phone swipes, deferred bells and how predictable you were. You also get a 3-step real-world exit plan.
-- **Save slots:** three named files from the title, the pause menu or F5. Load one to return to the gate with your gear and duties.
-- **Commendations:** 15 achievements, such as *Boundary Setter* (10 parries), *Clean Exit* (resign without touching the phone) and *Leaves At Six Sharp*.
+</div>
 
-## Controls
+---
+
+<div align="center">
+<img src="docs/gameplay.gif" alt="Fighting the Chairman" width="80%">
+</div>
+
+> *"Just one minute on my phone. Then I look up, and my evening is gone."*
+
+## ✦ The real problem
+
+Burnout doesn't look like a monster. It looks like **one more message at 11 PM**, a phone you pick up "for a minute", the guilt of being the first to leave, and a resignation letter that stays in drafts forever.
+
+**MORROW turns that hour into a boss fight.** The office has frozen into a gothic cathedral at the end of the workday. Three bells hold the clock at 5:59. At the top waits **the Chairman**. He gets stronger with every wasted minute, and **he learns how you fight**.
+
+## ✦ How it plays
+
+<table>
+<tr>
+<td width="50%"><img src="docs/chairman.jpg" alt="The Chairman"></td>
+<td width="50%"><img src="docs/parry.jpg" alt="Parry and Focus"></td>
+</tr>
+<tr>
+<td valign="top"><b>The Chairman learns you.</b> Enemies track your habits and start predicting your dodges. Vary your direction or get read.</td>
+<td valign="top"><b>Parry on gold, dodge on purple.</b> Strike in threes, raise your shield for a perfect return, and shield-bash after a block. A perfect return fills <i>Focus</i> and unlocks <b>Do Not Disturb</b>.</td>
+</tr>
+<tr>
+<td><img src="docs/doomscroll.jpg" alt="Doom scroll"></td>
+<td><img src="docs/dragon.jpg" alt="Dragon in the valley"></td>
+</tr>
+<tr>
+<td valign="top"><b>Doomscroll, if you dare.</b> Each swipe heals you and gives stamina. It also costs seconds and forges armour for the Chairman, and every sixth swipe lets HR send him another attack.</td>
+<td valign="top"><b>Beyond the minute, a whole shift waits.</b> A blacksmith, two dragons and a valley of unfinished work. Ivo forges a real sword, Tarn turns plates into armour, and Lata's stew and Wren's water keep you going.</td>
+</tr>
+</table>
+
+### The three bells
+
+Each bell has a keeper. **Defeat it** to gain a power and refill your flasks, or **hold <kbd>E</kbd> to defer it**: the keeper vanishes, but **the Chairman takes its weapon**.
+
+Every bell you put off is waiting for you at the top. **How much of your evening can you take back?**
+
+## ✦ The AI layer
+
+MORROW reads your real problem, turns it against you, then helps you get out of it for real.
+
+```mermaid
+flowchart LR
+    A["You type your real problem<br/><i>'My manager messages me at 11 PM'</i>"] --> B["/api/ai · morrow_intake<br/>Groq gpt-oss-120b"]
+    B --> C["Your resignation letter<br/>on a parchment scroll"]
+    B --> D["Chairman taunts<br/>about YOUR situation"]
+    B --> E["HR reports<br/>filed when you swipe"]
+    B --> F["3-step real exit plan"]
+    G["How you actually fought<br/>deaths · parries · swipes · deferred bells · predictability"] --> H["/api/ai · morrow_review"]
+    H --> I["The Chairman's<br/>Performance Review"]
+    F --> I
+```
+
+- **The intake.** *"What keeps you here after hours?"* Your answer becomes the resignation letter you finally get to hand in.
+- **Taunts aimed at you.** The Chairman's lines are written about your problem, not generic boss barks.
+- **The performance review.** When you resign, or fall, the Chairman reviews *you* with your real numbers: deaths, parries, phone swipes, deferred bells and how predictable you were. Then you get a 3-step exit plan for real life.
+- **Safety first.** A problem about self-harm or crisis is never turned into a fight. The player gets a support card (Tele-MANAS, 14416) instead.
+- **Works offline too.** If the AI can't be reached, hand-written text takes its place and the game plays on.
+
+## ✦ Also in the box
+
+- 🎙️ **Voiced cutscenes and dialogue**, with subtitles
+- 💾 **Three save slots**, from the title screen, the pause menu or <kbd>F5</kbd>
+- 🏅 **15 Commendations**, such as *Boundary Setter* (10 parries), *Clean Exit* (resign without touching the phone) and *Leaves At Six Sharp*
+- 🗺️ A valley **map**, a **journal** of jobs and dragons, and a **torch**
+- 📅 A **daily contract** and difficulty settings
+- 📱 **Touch controls**: left stick to run, drag on the right to look
+
+## ✦ Controls
 
 | Action | Keys |
-| --- | --- |
-| Move / run | WASD / Shift |
+|---|---|
+| Move · run | <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> · <kbd>Shift</kbd> |
 | Look | Mouse or arrow keys |
-| Strike (in threes) | Click or F |
-| Parry / hold guard | Right click or Q |
-| Dodge | Space |
-| Heal | R |
-| Talk, or hold to defer a bell | E |
-| Map / journal / torch | M / J / T |
-| Stew / water | 1 / 2 |
-| Phone feed | P |
-| Combat lock / pause | L / Esc |
-| Save slots | F5 |
+| Strike (in threes) | <kbd>Click</kbd> or <kbd>F</kbd> |
+| Parry · hold guard | <kbd>Right click</kbd> or <kbd>Q</kbd> |
+| Dodge | <kbd>Space</kbd> |
+| Heal | <kbd>R</kbd> |
+| Talk · hold to defer a bell | <kbd>E</kbd> |
+| Phone feed | <kbd>P</kbd> |
+| Map · journal · torch | <kbd>M</kbd> · <kbd>J</kbd> · <kbd>T</kbd> |
+| Stew · water | <kbd>1</kbd> · <kbd>2</kbd> |
+| Combat lock · pause | <kbd>L</kbd> · <kbd>Esc</kbd> |
+| Save slots | <kbd>F5</kbd> |
 
-Touch: left stick to run, drag on the right to look, plus on-screen buttons.
+## ✦ Under the hood
 
-## Tech
+```
+morrow/
+├── index.html     the whole game in one file: WebGL, cathedral and valley, combat, voice
+├── ai-layer.js    real-problem intake, AI letter, taunts, HR reports, performance review
+├── slots.js       three save slots on top of the camp autosave
+└── feats.js       15 commendations
+api/
+└── ai.ts          Vercel function: Groq gpt-oss-120b, falling back to 20b, Gemini, OpenRouter
+docs/              demo video, banner, screenshots
+```
 
-One self-contained HTML file (`morrow/index.html`): WebGL rendering, procedural cathedral and valley, embedded voice audio and textures. No server and no network calls; it runs offline once loaded. Vercel serves it as a static page.
+- **No install and no build for the game.** It's one HTML file with its textures and voice lines inside it.
+- **Prompts stay on the server**, so the API key can't be used as a free chatbot.
+- **The add-ons sit on top** of the core game; its code is untouched.
 
-## Also in this repo
+### Run it locally
 
-`elden/` and `src/` hold the earlier prototypes built during the same hackathon (ELDEN CAP and CAP HUNTER). They're kept for history; they are not the submission.
+```bash
+git clone https://github.com/GamerxD01/morrow-the-last-clock
+cd morrow-the-last-clock/morrow
+python3 -m http.server 8000
+# open http://localhost:8000 (the AI uses its built-in text without the API)
+```
+
+For the full AI experience, deploy to Vercel with `GROQ_API_KEY` set.
+
+## ✦ The demo
+
+<div align="center">
+<a href="docs/morrow-demo.mp4"><img src="docs/boss.jpg" alt="Watch the 90-second demo" width="80%"></a>
+<br><b><a href="docs/morrow-demo.mp4">▶ Watch the 90-second demo</a></b>
+</div>
+
+---
+
+<div align="center">
+
+<sub>Earlier prototypes from the same jam (ELDEN CAP and CAP HUNTER) live in <code>elden/</code> and <code>src/</code>, kept for history.</sub>
+
+**Built for Larpathon 2026 by [GamerxD01](https://github.com/GamerxD01).**
+
+*Hand in your resignation. Leave at six.*
+
+</div>
