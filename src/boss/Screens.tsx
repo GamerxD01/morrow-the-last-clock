@@ -356,7 +356,7 @@ export function BossEnd() {
     <main className="min-h-[100dvh] px-5 py-10 text-parchment" style={{ background: `radial-gradient(1000px 500px at 50% -10%, ${spec.sky[1]}, ${spec.sky[0]} 60%, #07060c)` }}>
       <div className="mx-auto max-w-4xl">
         <motion.div initial={{ scale: 1.4, opacity: 0, rotate: -8 }} animate={{ scale: 1, opacity: 1, rotate: -3 }} transition={{ type: 'spring', stiffness: 260, damping: 16 }}
-          className={`stamp inline-block text-4xl md:text-6xl ${s.won ? 'text-[#7af7ff]' : 'text-danger'}`}>{s.won ? 'BOSS DEFEATED' : 'THE PROBLEM WON'}</motion.div>
+          className={`souls inline-block text-4xl font-bold tracking-[0.1em] md:text-6xl ${s.won ? 'text-[#e8c66a] [text-shadow:0_0_30px_#a8801a]' : 'text-[#a8161a]'}`}>{s.won ? 'PROBLEM FELLED' : 'YOU GOT CAUGHT LARPING'}</motion.div>
         <h1 className="mt-5 text-3xl font-extrabold md:text-5xl">{spec.name}</h1>
         <p className="mt-2 text-xl italic text-parchment/80">"{s.won ? spec.defeat : 'See you tomorrow. I will still be here.'}"</p>
         <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">

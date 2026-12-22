@@ -38,7 +38,7 @@ const setFlag = (k: string) => useQuests.setState((s) => ({ flags: { ...s.flags,
 
 export const NPCS: Npc[] = [
   {
-    id: 'smith', name: 'LOHAR DADA, THE BLACKSMITH', model: 'q_King', p: [-14.5, 0, 40], r: 1.4, voice: 'npc',
+    id: 'smith', name: 'LOHAR DADA, THE BLACKSMITH', model: 'q_King', p: [-16.5, 0, 37.5], r: 1.2, voice: 'npc',
     talk: () => {
       if (flag('sword')) return [{ t: 'That blade is forged from every lie you cut. It only bites when the enemy is lying. Go.' }]
       const q = useQuests.getState().quests.find((x) => x.id === 'sword')
