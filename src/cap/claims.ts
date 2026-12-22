@@ -1,0 +1,58 @@
+export type Claim = { text: string; cap: boolean }
+
+// offline bank: the game stays playable with no API key
+export const BANK: Claim[] = [
+  { text: 'I slept 8 hours during exam week.', cap: true },
+  { text: 'Mess paneer is actually tofu. Probably.', cap: false },
+  { text: 'I never use ChatGPT for assignments.', cap: true },
+  { text: 'The recruiter said they will get back to me.', cap: true },
+  { text: 'My attendance is 74.9%. Pray for me.', cap: false },
+  { text: 'This unpaid internship is great exposure.', cap: true },
+  { text: 'I have 47 tabs open and need all of them.', cap: false },
+  { text: 'I benched 200kg on my first gym day.', cap: true },
+  { text: 'My crypto is down 80%. Holding anyway.', cap: false },
+  { text: 'I read the whole terms and conditions.', cap: true },
+  { text: 'I said "5 minutes" and took 2 hours.', cap: false },
+  { text: 'Pay ₹1,999 and the offer letter is yours.', cap: true },
+  { text: 'I studied the whole syllabus in one night.', cap: true },
+  { text: 'My code works and I don\'t know why.', cap: false },
+  { text: 'Humbled to announce I got 12 offers.', cap: true },
+  { text: 'I ate maggi for dinner three days straight.', cap: false },
+  { text: 'I wake up at 5 AM every day. Discipline.', cap: true },
+  { text: 'My startup has zero users. We are pivoting.', cap: false },
+  { text: 'I only drink water and green tea.', cap: true },
+  { text: 'I copied the lab record from a senior.', cap: false },
+  { text: 'I have never once skipped leg day.', cap: true },
+  { text: 'The wifi works better near the washroom.', cap: false },
+  { text: 'My LinkedIn says CEO. Of my bedroom.', cap: false },
+  { text: 'This course will make you job-ready in 7 days.', cap: true },
+  { text: 'I am 100% done with my project. Just testing.', cap: true },
+  { text: 'I googled how to center a div. Again.', cap: false },
+  { text: 'My mom thinks I study 10 hours a day.', cap: false },
+  { text: 'I invented a new sorting algorithm yesterday.', cap: true },
+  { text: 'I have read 50 books this year.', cap: true },
+  { text: 'I cried after my first rejection mail.', cap: false },
+  { text: 'Guaranteed placement or 100% refund!', cap: true },
+  { text: 'I watched one tutorial and called it a skill.', cap: false },
+  { text: 'I totally understood that 8 AM lecture.', cap: true },
+  { text: 'Group project: I did everything. Again.', cap: false },
+  { text: 'My GPA is 10. Pointer don\'t lie.', cap: true },
+  { text: 'I have two alarms and ignore both.', cap: false },
+  { text: 'I make 2 lakh a month from dropshipping.', cap: true },
+  { text: 'I still don\'t know what an API is. Shh.', cap: false },
+  { text: 'HR on Telegram, very genuine company.', cap: true },
+  { text: 'I said "on my way" while still in bed.', cap: false },
+]
+
+export const TAUNTS = [
+  'Thrilled and humbled to announce…', 'Agree? 👇', 'I hired 0 people today. Here\'s why.', 'Rejection is just redirection 🚀',
+  '5 things my chai taught me about B2B SaaS', 'Repost if you are hustling', 'I left a ₹1Cr job for this', 'Day 1 of building in public',
+]
+export const BOSS_CLAIMS: Claim[] = [
+  { text: 'I made ₹1 crore at 19 with no funding.', cap: true },
+  { text: 'My first post got 3 likes. One was my mom.', cap: false },
+  { text: 'I hire only people who wake up at 4 AM.', cap: true },
+  { text: 'I have no idea what synergy means.', cap: false },
+  { text: 'Dropouts make better engineers. Agree?', cap: true },
+  { text: 'I wrote this post with AI.', cap: false },
+]

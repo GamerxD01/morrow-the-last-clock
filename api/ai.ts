@@ -66,7 +66,7 @@ async function chat(messages: Msg[], maxTokens = 700): Promise<Record<string, un
   throw new Error(lastErr)
 }
 
-const SYS_WORLD = `You are the game engine of "Placement SZN", a satirical but true-to-life browser game about a final-year Indian engineering student hunting for an internship. Tone: dry, funny, Gen-Z Indian campus humour (light Hinglish ok), never mean about real people, never name real companies. Always answer with ONE JSON object and nothing else.`
+const SYS_WORLD = `You are the game engine of "CAP HUNTER", a brainrot first-person shooter where the player shoots people who are capping (lying) and spares people telling the truth. Tone: Gen-Z / Indian college brainrot, funny, never mean about real people, never name real companies. Always answer with ONE JSON object and nothing else.`
 
 const tasks: Record<string, (p: Record<string, any>) => Promise<unknown>> = {
   async listings(p) {
@@ -126,6 +126,54 @@ JSON: {"reply":"short dramatic greeting (max 12 words)","question":str,"options"
       reply: clip(out.reply, 160), question: '', aura, cap, quality: aura, honesty: 100 - cap, caught: Boolean(out.caught) || cap >= 70,
       verdict: out.verdict === 'offer' && cap < 70 ? 'offer' : 'reject', feedback: clip(out.feedback, 140), tell: clip(out.tell, 60), _model: out._model,
     }
+  },
+
+  async npc(p) {
+    const history: { who: string; text: string }[] = Array.isArray(p.history) ? p.history.slice(-8) : []
+    const claims: string[] = Array.isArray(p.claims) ? p.claims.slice(-14).map((c: unknown) => clip(c, 120)) : []
+    const out = await chat([
+      {
+        role: 'system',
+        content: `You are an NPC in "LARP or Get Caught", a brainrot browser game set in a medieval fantasy kingdom where everyone talks in a mix of olde English and Gen-Z brainrot ("thou hast no rizz", "no cap, m'lord", "that's lowkey treason"). Never mention modern real people, companies or places.
+YOU ARE: ${clip(p.name, 40)}, ${clip(p.persona, 260)}. You are at: ${clip(p.zone, 60)}.
+${p.gatekeeper ? `You are the GATEKEEPER. The player wants: ${clip(p.goal, 140)}. Only give it if they are convincing. Your secret soft spot: ${clip(p.weakness, 120)}. Your instant red flag: ${clip(p.redflag, 120)}.` : `You are a side character. You will vouch for the player to the gatekeeper if they win you over.`}
+THE PLAYER is LARPing as: "${clip(p.identity, 80)}". They are faking it. Your job is to stay entertained but catch them if their story does not add up.
+Things the player has claimed so far tonight (to ANY npc, gossip travels): ${claims.length ? claims.map((c) => `- ${c}`).join(' ') : '(nothing yet)'}
+Current hidden suspicion of you towards them: ${num(p.sus, 0, 100, 20)}/100.
+Rules for scoring the player's LAST line:
+- susDelta (-15 to +40): raise for contradictions with earlier claims, overdoing it, absurd flexes, dodging your question, generic corporate speak; lower for specific, funny, confident, in-character answers.
+- auraDelta (-10 to +25): raise for charisma, humour, commitment to the bit.
+- redFlags: short strings for anything sus you noticed (contradiction, name-drop, too perfect). Empty if none.
+- newClaims: facts the player just claimed about themselves (short, third person), so other NPCs can catch contradictions later.
+- convinced: true when ${p.gatekeeper ? 'they have earned what they want (usually after 2-4 good lines)' : 'you would vouch for them'}.
+- calledOut: true ONLY if suspicion would reach 100 or they blatantly contradict a previous claim; then your reply is a savage call-out.
+- reply: in character, max 28 words, end with a question or challenge unless convinced/calledOut.
+- suggestions: 3 short lines (max 12 words each) the player could say next, all in the voice of their fake identity: one smooth, one chaotic, one risky overclaim.
+JSON only: {"reply":str,"susDelta":int,"auraDelta":int,"redFlags":[str],"newClaims":[str],"convinced":bool,"calledOut":bool,"suggestions":[str,str,str],"mood":"chill"|"curious"|"sus"|"impressed"|"done"}`,
+      },
+      { role: 'user', content: history.length ? history.map((h) => `${h.who === 'you' ? 'PLAYER' : 'YOU'}: ${clip(h.text, 300)}`).join('\n') : '(the player walks up to you; open with a short in-character line and a challenge)' },
+    ], 650)
+    const sugg = (Array.isArray(out.suggestions) ? out.suggestions : []).slice(0, 3).map((x: unknown) => clip(x, 90))
+    return {
+      reply: clip(out.reply, 240), susDelta: num(out.susDelta, -15, 40, 5), auraDelta: num(out.auraDelta, -10, 25, 3),
+      redFlags: (Array.isArray(out.redFlags) ? out.redFlags : []).slice(0, 3).map((x: unknown) => clip(x, 60)),
+      newClaims: (Array.isArray(out.newClaims) ? out.newClaims : []).slice(0, 3).map((x: unknown) => clip(x, 100)),
+      convinced: Boolean(out.convinced), calledOut: Boolean(out.calledOut), suggestions: sugg,
+      mood: ['chill', 'curious', 'sus', 'impressed', 'done'].includes(String(out.mood)) ? out.mood : 'curious', _model: out._model,
+    }
+  },
+
+  async claims(p) {
+    const count = num(p.count, 6, 24, 16)
+    const level = num(p.level, 1, 10, 1)
+    const out = await chat([
+      { role: 'system', content: `You write content for "CAP HUNTER", a brainrot first-person shooter. Characters at a rooftop cosplay party shout one-line claims in speech bubbles. The player shoots the CAP (lies, scams, fake flexes, obvious nonsense) and spares the NO CAP (believable, honest, relatable truths). Audience: Gen-Z / Indian college students. Topics: hostel life, mess food, placements, internships, recruiters, LinkedIn, gym, crypto, exams, attendance, relationships, coding, AI tools, family pressure. Never name real people or companies. One JSON object only.` },
+      { role: 'user', content: `Write ${count} claims for difficulty ${level}/10. Exactly half CAP, half NO CAP, shuffled. Each max 9 words, first person, punchy, brainrot slang ok. At low difficulty CAP is obvious ("I slept 8 hours during exams"); at high difficulty CAP is subtle and NO CAP sounds suspicious but is true ("my startup has zero users" = NO CAP). Avoid these already used: ${clip((p.seen || []).slice(-30).join(' | '), 1200)}.
+JSON: {"claims":[{"text":str,"cap":bool}]}` },
+    ], 1200)
+    const claims = (Array.isArray(out.claims) ? out.claims : []).map((c: any) => ({ text: clip(c?.text, 70), cap: Boolean(c?.cap) })).filter((c: { text: string }) => c.text.length > 3).slice(0, count)
+    if (claims.length < 4) throw new Error('few claims')
+    return { claims, _model: out._model }
   },
 
   async followup(p) {
