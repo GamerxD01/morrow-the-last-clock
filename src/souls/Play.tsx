@@ -9,6 +9,7 @@ import { input } from '../arcade/input'
 import { Realm, isTouch, preloadRealm, ps } from './Realm'
 import { useQuests } from './npcs'
 import { Phone } from './Phone'
+import { TouchControls } from '../arcade/Touch'
 
 function Loading() {
   const { active, progress } = useProgress()
@@ -285,10 +286,11 @@ export function SoulsPlay() {
           </div>
         </div>
       )}
+      {touch && <TouchControls stickOnly />}
       {touch && (
         <div className="absolute bottom-6 right-5 z-20 grid grid-cols-2 gap-3">
-          {[['roll', 'ROLL'], ['attack', 'SLASH'], ['flask', 'CHAI'], ['lockon', 'LOCK'], ['use', 'USE']].map(([k, l]) => (
-            <button key={k} onPointerDown={tb(k)} className="souls h-16 w-16 touch-none rounded-full border border-[#c9a45c] bg-black/60 text-xs text-[#e8dcc0] active:scale-95">{l}</button>
+          {[['roll', 'ROLL'], ['attack', 'SLASH'], ['flask', 'CHAI'], ['lockon', 'LOCK'], ['use', 'USE'], ['phone', 'PHONE']].map(([k, l]) => (
+            <button key={k} onPointerDown={k === 'phone' ? () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 't' })) : tb(k)} className="souls h-16 w-16 touch-none rounded-full border border-[#c9a45c] bg-black/60 text-xs text-[#e8dcc0] active:scale-95">{l}</button>
           ))}
         </div>
       )}
