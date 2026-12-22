@@ -15,7 +15,7 @@ const CHARS: CharName[] = ['q_King', 'q_Astronaut', 'q_Witch', 'q_Punk', 'q_Hood
 const BOSS = 'q_Business'
 
 /* ------------------------------------------------------------------ environment */
-function windowTexture(seed: number) {
+export function windowTexture(seed: number) {
   const c = document.createElement('canvas')
   c.width = 64; c.height = 128
   const g = c.getContext('2d')!
@@ -138,18 +138,18 @@ function Roof() {
 }
 
 /* ------------------------------------------------------------------ enemies */
-type E = {
+export type E = {
   alive: boolean; dying: number; pos: THREE.Vector3; claim: Claim; char: CharName; speed: number; key: number
   set?: (p: { anim?: string; claim?: Claim; char?: CharName; key?: number; shot?: 'cap' | 'real' | null }) => void
 }
 const POOL = 12
 
-function Enemy({ e }: { e: E }) {
+export function Enemy({ e }: { e: E }) {
   const [view, setView] = useState<{ anim: string; claim: Claim; char: CharName; key: number; shot: 'cap' | 'real' | null }>({ anim: 'Run', claim: e.claim, char: e.char, key: 0, shot: null })
   useEffect(() => { e.set = (p) => setView((v) => ({ ...v, ...p })) }, [e])
   return (
     <group scale={1.25}>
-      <Character key={view.key} name={view.char} anim={view.anim} speed={view.anim === 'Run' ? 0.9 : 1} />
+      <Character key={view.key} name={view.char} anim={view.anim} speed={view.anim === 'Run' ? 0.9 : view.anim === 'Walk' ? 0.8 : 1} />
       {(view.shot || view.claim.text) && <Html position={[0, 2.35, 0]} center distanceFactor={14} zIndexRange={[8, 0]}>
         <div className={`pointer-events-none w-max max-w-[240px] rounded-xl border-2 border-ink px-3 py-1.5 text-center text-[15px] font-bold leading-tight shadow-[3px_3px_0_#17181c] ${view.shot === 'cap' ? 'bg-ok text-paper' : view.shot === 'real' ? 'bg-danger text-paper' : 'bg-[#fbf8f1] text-ink'}`}>
           {view.shot === 'cap' ? '🧢 CAP!' : view.shot === 'real' ? '💔 that was real' : `"${view.claim.text}"`}
@@ -186,7 +186,7 @@ function Boss({ claimRef }: { claimRef: React.MutableRefObject<Claim> }) {
 }
 
 /* ------------------------------------------------------------------ player + loop */
-function Gun({ kick, flash }: { kick: React.MutableRefObject<number>; flash: React.MutableRefObject<number> }) {
+export function Gun({ kick, flash }: { kick: React.MutableRefObject<number>; flash: React.MutableRefObject<number> }) {
   const g = useRef<THREE.Group>(null)
   const light = useRef<THREE.PointLight>(null)
   const muzzle = useRef<THREE.Mesh>(null)
@@ -212,7 +212,7 @@ function Gun({ kick, flash }: { kick: React.MutableRefObject<number>; flash: Rea
   )
 }
 
-function Tracer({ api }: { api: React.MutableRefObject<{ t: number; a: THREE.Vector3; b: THREE.Vector3 }> }) {
+export function Tracer({ api }: { api: React.MutableRefObject<{ t: number; a: THREE.Vector3; b: THREE.Vector3 }> }) {
   const m = useRef<THREE.Mesh>(null)
   useFrame((_, dt) => {
     const a = api.current
