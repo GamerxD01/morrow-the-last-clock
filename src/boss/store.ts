@@ -29,6 +29,7 @@ interface S {
   useFlask: () => boolean
   hurt: (dmg: number, why: string) => void
   msg: null | { text: string; troll: boolean; id: number }
+  cine: number
   forge: (problem: string) => Promise<void>
   open: (id: string) => Promise<boolean>
   setSpec: (s: BossSpec) => void
@@ -52,7 +53,7 @@ export const useBoss = create<S>((set, get) => ({
   screen: 'title', problem: '', spec: null, model: '', runId: 0,
   hp: 100, score: 0, combo: 0, bestCombo: 0, shots: 0, hits: 0, capped: 0, wrongShots: 0, believed: 0, spared: 0,
   shards: [false, false, false], bossHp: 1, bossMax: 1, bossPhase: 0, buff: 0, startedAt: 0, ms: 0, won: false,
-  banner: null, bannerSub: null, feed: [], ended: false, seen: [], flasks: 3, deaths: 0, dead: false, life: 0, msg: null,
+  banner: null, bannerSub: null, feed: [], ended: false, seen: [], flasks: 3, deaths: 0, dead: false, life: 0, msg: null, cine: -1,
 
   forge: async (problem) => {
     set({ screen: 'forging', problem })
@@ -83,8 +84,7 @@ export const useBoss = create<S>((set, get) => ({
       screen: 'play', runId: get().runId + 1, hp: 100, score: 0, combo: 0, bestCombo: 0, shots: 0, hits: 0, capped: 0, wrongShots: 0, believed: 0, spared: 0,
       shards: [false, false, false], bossHp: s.hp, bossMax: s.hp, bossPhase: 0, buff: 0, startedAt: performance.now(), ms: 0, won: false, feed: [], ended: false, seen: [], flasks: 3, deaths: 0, dead: false, life: get().life + 1,
     })
-    get().flash(s.name, 'Find the 3 Truth Shards to break its shield', 2600)
-    speak(s.intro)
+    set({ cine: 0 })
   },
 
   toTitle: () => { hush(); history.replaceState(null, '', location.pathname); set({ screen: 'title', spec: null }) },
@@ -108,7 +108,7 @@ export const useBoss = create<S>((set, get) => ({
       get().log(`🧢 CAP'd: "${hit.text}" +${pts}`, 'good')
       const c = get().combo
       if (c === 5 || c === 10 || c === 20) get().flash(c === 5 ? 'CAP DETECTOR 🔥' : c === 10 ? 'LIE DETECTOR ARC 💀' : 'UNLARPABLE 👑', `${c} in a row`, 1100)
-      if (!shieldUp(s) && !s.ended) { const bossHp = Math.max(0, s.bossHp - 1); set({ bossHp }); if (bossHp <= 0) { speak(s.spec!.defeat); get().finish(true) } }
+      if (!shieldUp(s) && !s.ended) { const bossHp = Math.max(0, s.bossHp - 1); set({ bossHp }); if (bossHp <= 0) { speak(s.spec!.defeat, { name: s.spec!.name }); get().finish(true) } }
     } else {
       set({ shots: s.shots + 1, hits: s.hits + 1, wrongShots: s.wrongShots + 1, combo: 0, hp: Math.max(0, s.hp - 10), score: Math.max(0, s.score - 50) })
       get().log(`❌ That was NO CAP: "${hit.text}" −10 HP`, 'bad')
@@ -144,7 +144,7 @@ export const useBoss = create<S>((set, get) => ({
     set({ shards, score: s.score + 300, hp: Math.min(100, s.hp + 15) })
     sfx('ring')
     if (n < 3) get().flash(`TRUTH SHARD ${n}/3`, `"${truth}"`, 2200)
-    else { get().flash('SHIELD DOWN', `Go to the plaza. Weakness: ${s.spec!.weakness}`, 2800); speak(`No! My shield!`) }
+    else { get().flash('SHIELD BROKEN', `Face it in the arena. Weakness: ${s.spec!.weakness}`, 3000); speak('The shield is broken. Face it in the arena.', { who: 'narrator' }) }
   },
 
   bossHit: (cap) => {
@@ -163,7 +163,7 @@ export const useBoss = create<S>((set, get) => ({
       }
       if (bossHp <= 0) {
         set({ score: get().score + 2000 })
-        speak(s.spec!.defeat)
+        speak(s.spec!.defeat, { name: s.spec!.name }).then(() => setTimeout(() => speak('Problem felled. It will return one day. But now you know its weakness.', { who: 'narrator' }), 2600))
         get().finish(true)
       }
     } else {
@@ -178,8 +178,7 @@ export const useBoss = create<S>((set, get) => ({
     if (s.ended || s.dead) return
     set({ dead: true, deaths: s.deaths + 1, combo: 0, hp: 0 })
     sfx('bad')
-    const lines = s.spec!.phases[s.bossPhase].boss
-    speak(lines[Math.floor(Math.random() * lines.length)].text)
+    speak('You got caught LARPing.', { who: 'narrator' })
     setTimeout(() => {
       if (get().ended) return
       set({ dead: false, hp: 100, flasks: 3, bossHp: get().bossMax, bossPhase: 0, buff: 0, life: get().life + 1 })
@@ -222,7 +221,7 @@ export const useBoss = create<S>((set, get) => ({
     const ms = Math.round(performance.now() - get().startedAt)
     const timeBonus = won ? Math.max(0, 6000 - Math.floor(ms / 100)) : 0
     set({ ended: true, won, ms, score: get().score + timeBonus })
-    if (!won) speak('See you tomorrow. I will still be here.')
+    
     setTimeout(() => {
       set({ screen: 'end' })
       if (document.pointerLockElement) document.exitPointerLock()

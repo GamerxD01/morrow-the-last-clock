@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { Html, Sky, Sparkles, useGLTF } from '@react-three/drei'
+import { Environment, Html, Sparkles, useGLTF, useTexture } from '@react-three/drei'
 import { EffectComposer, Bloom, Vignette, ToneMapping } from '@react-three/postprocessing'
 import { ToneMappingMode } from 'postprocessing'
 import * as THREE from 'three'
@@ -11,11 +11,12 @@ import { hashString, mulberry32 } from '../game/rng'
 import { useBoss, type Claim } from '../boss/store'
 import { speak } from '../boss/voice'
 import type { BossSpec } from '../boss/types'
+import { NPCS, ID_CARD, useQuests, talkTo, dialogKey, progress } from './npcs'
 
 /* ------------------------------------------------------------------ shared state for the HUD */
 export const ps = {
   stamina: 100, lock: false, prompt: '', stance: 'truth' as 'lie' | 'truth', bossNear: false,
-  navAngle: 0, navDist: 0, navLabel: '', shake: 0, paused: false, perfect: 0,
+  navAngle: 0, navDist: 0, navLabel: '', shake: 0, paused: false, perfect: 0, phone: false,
 }
 export const isTouch = () => typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches
 
@@ -26,7 +27,7 @@ const ARENA = new THREE.Vector3(0, 0, -36)
 const ARENA_R = 15
 const BONFIRE = new THREE.Vector3(0, 0, 42)
 const BOSS_SCALE = 2.7
-const W = (n: string) => `/w/${n}.glb`
+const W = (n: string) => (n.startsWith('ph_') ? `/ph/${n.slice(3)}.glb` : `/w/${n}.glb`)
 
 type Box = { x0: number; x1: number; z0: number; z1: number; top: number }
 type Item = { p: [number, number, number]; r: number; s: number }
@@ -75,35 +76,38 @@ export function buildRealm(spec: BossSpec) {
   zoneTrees(28, 30, 10, 14, ['Tree', 'Pine'])                                    // east meadow
   zoneTrees(-26, 30, 10, 12, ['Tree_3', 'Pine'])
   zoneTrees(30, -30, 9, 12, ['DeadTree_3', 'Pine'], 0.7)
-  // undergrowth everywhere
-  for (let i = 0; i < 700; i++) {
+  // undergrowth everywhere (photoscanned)
+  for (let i = 0; i < 380; i++) {
     const x = (r() - 0.5) * 2 * (R - 2), z = (r() - 0.5) * 2 * (R - 2)
-    if (Math.hypot(x, z) > R - 2 || nearPath(x, z, 1.6) || Math.hypot(x - ARENA.x, z - ARENA.z) < ARENA_R + 1) continue
+    if (Math.hypot(x, z) > R - 2 || nearPath(x, z, 1.8) || Math.hypot(x - ARENA.x, z - ARENA.z) < ARENA_R + 1 || Math.hypot(x - BONFIRE.x, z - BONFIRE.z) < 9) continue
     const k = r()
-    if (k < 0.45) put('Grass', x, z, 0.7 + r() * 0.5)
-    else if (k < 0.7) put('GrassWispy', x, z, 0.8 + r() * 0.6)
-    else if (k < 0.8) put('TallGrass', x, z, 0.8 + r() * 0.5)
-    else if (k < 0.86) put('Clover', x, z, 0.8)
-    else if (k < 0.91) put('FlowerGroup', x, z, 0.6)
-    else if (k < 0.95) put('Plant', x, z, 0.9)
-    else if (k < 0.975 && clear(x, z)) { put('Bush', x, z, 0.9 + r() * 0.5) }
-    else if (clear(x, z)) put('BushwithFlowers', x, z, 0.9)
+    if (k < 0.55) put('ph_grass_medium_01', x, z, 0.9 + r() * 0.6)
+    else if (k < 0.7) put('ph_fern_02', x, z, 1 + r() * 0.8)
+    else if (k < 0.82) put('ph_shrub_03', x, z, 1.2 + r() * 0.8)
+    else if (k < 0.9 && clear(x, z)) put('ph_shrub_01', x, z, 1.2 + r() * 0.6)
+    else if (k < 0.94) put('ph_moss_01', x, z, 4 + r() * 3)
+    else if (k < 0.97) put('Grass', x, z, 0.6)
+    else put('ph_tree_stump_01', x, z, 1 + r() * 0.5)
   }
-  for (let i = 0; i < 26; i++) {
+  for (let i = 0; i < 30; i++) {
     const x = (r() - 0.5) * 2 * (R - 8), z = (r() - 0.5) * 2 * (R - 8)
     if (!clear(x, z)) continue
-    const m = ['RockMedium', 'RockMedium_2', 'RockMedium_3'][i % 3]
-    const s = 0.8 + r() * 1.4
-    put(m, x, z, s); box(x, z, 2.6 * s, 2.4 * s, 1.8 * s)
+    const m = ['ph_rock_moss_set_01', 'ph_rock_moss_set_02', 'ph_namaqualand_boulder_02', 'ph_namaqualand_boulder_02'][i % 4]
+    const s = m.includes('set') ? 0.8 + r() * 0.5 : 1.4 + r() * 1.6
+    put(m, x, z, s); box(x, z, (m.includes('set') ? 6 : 2.2) * s * 0.6, (m.includes('set') ? 5 : 1.8) * s * 0.6, 1.2 * s)
   }
-  for (let i = 0; i < 12; i++) { const a = r() * Math.PI * 2, d = 6 + r() * 8; put('Fern', -44 + Math.cos(a) * d, 6 + Math.sin(a) * d, 0.22 + r() * 0.12) }
-  // stone path tiles
-  for (const s of PATHS) {
-    const L = Math.hypot(s[2] - s[0], s[3] - s[1])
-    for (let t = 0; t < L; t += 2.3) {
-      const x = s[0] + ((s[2] - s[0]) * t) / L + (r() - 0.5) * 0.8, z = s[1] + ((s[3] - s[1]) * t) / L + (r() - 0.5) * 0.8
-      put(r() < 0.5 ? 'RockPathRoundWide' : 'RockPathSquareWide', x, z, 1.1 + r() * 0.3, r() * 6, -0.02)
-    }
+  for (let i = 0; i < 12; i++) { const a = r() * Math.PI * 2, d = 6 + r() * 8; put('ph_fern_02', -44 + Math.cos(a) * d, 6 + Math.sin(a) * d, 2 + r()) }
+  // dead woods: logs, roots, stumps
+  for (let i = 0; i < 16; i++) {
+    const a = r() * Math.PI * 2, d = 3 + r() * 12
+    const x = -32 + Math.cos(a) * d, z = -46 + Math.sin(a) * d
+    if (!clear(x, z)) continue
+    put(['ph_dead_tree_trunk', 'ph_dead_tree_trunk_02', 'ph_root_cluster_01', 'ph_tree_stump_01'][i % 4], x, z, 1.3 + r() * 0.6)
+  }
+  // border cliffs
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * Math.PI * 2
+    put('ph_coastal_cliff_01', Math.cos(a) * 92, Math.sin(a) * 92, 1.5, -a - Math.PI / 2, -2)
   }
 
   // the village (spawn)
@@ -119,7 +123,8 @@ export function buildRealm(spec: BossSpec) {
   one('MarketStand', 3, 55, -0.1, 2.4, 2.4, 2.8, 3)
   one('Cart', 8, 38, 0.6, 2.4, 1.2, 2, 2)
   one('Gazebo', -6, 32, 0, 2.6, 2.6, 3.2, 3)
-  one('Bonfire', BONFIRE.x, BONFIRE.z, 0, 5)
+  one('ph_stone_fire_pit', BONFIRE.x, BONFIRE.z, 0, 1.8)
+  ;[[-2.4, 1.4], [2.4, 1.4]].forEach(([x, z]) => one('ph_wooden_lantern_01', BONFIRE.x + x, BONFIRE.z + z, 0, 2.2))
   ;[-3, -1, 1, 3].forEach((x) => one('Bench', BONFIRE.x + x * 0.9, BONFIRE.z + 3.2, Math.PI, 3))
   for (let i = 0; i < 8; i++) one('Fence', -20 + i * 3.1, 61, 0, 4)
   ;[[6, 50], [7, 51], [-15, 47]].forEach(([x, z]) => one('Crate', x, z, r(), 5, 0.8, 0.8, 0.8))
@@ -146,10 +151,17 @@ export function buildRealm(spec: BossSpec) {
     one('k_pillar_decorated', x, z, -a + Math.PI / 2, 1.6, 2, 2, 9)
   }
   for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) if (Math.hypot(i, j) <= 3.4) one('k_floor_tile_large_rocks', ARENA.x + i * 4.6, ARENA.z + j * 4.6, 0, 1.15)
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + Math.PI / 6
+    if (Math.sin(a) > 0.8) continue
+    const x = ARENA.x + Math.cos(a) * (ARENA_R + 2.5), z = ARENA.z + Math.sin(a) * (ARENA_R + 2.5)
+    one('ph_gothic_statue', x, z, Math.atan2(ARENA.x - x, ARENA.z - z), 2.4, 1.6, 1.6, 5)
+  }
+  one('ph_rock_face_01', ARENA.x, ARENA.z - ARENA_R - 6, 0, 3.2)
   const torches: [number, number, number][] = []
   for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; torches.push([ARENA.x + Math.cos(a) * (ARENA_R - 1.8), 0, ARENA.z + Math.sin(a) * (ARENA_R - 1.8)]) }
   torches.push([cx - 9, 0, cz + 2.5], [cx - 9, 0, cz - 2.5], [BONFIRE.x - 4, 0, BONFIRE.z - 2], [BONFIRE.x + 4, 0, BONFIRE.z - 2])
-  torches.forEach(([x, , z]) => one('k_torch_lit', x, z, 0, 2.2))
+  torches.forEach(([x, , z]) => one('ph_wooden_lantern_01', x, z, 0, 3))
 
   const shards: [number, number, number][] = [[-46, 1.2, 4], [cx, 1.4, cz], [-32, 1.2, -46]]
   const shardNames = ['the Grove', 'the Ruined Chapel', 'the Dead Woods']
@@ -208,7 +220,7 @@ function Ground({ spec }: { spec: BossSpec }) {
     g.rotateX(-Math.PI / 2)
     const pos = g.attributes.position as THREE.BufferAttribute
     const cols: number[] = []
-    const grass = new THREE.Color('#5d8a3a'), dry = new THREE.Color('#8a8a46'), dirt = new THREE.Color('#7a5c3a'), dead = new THREE.Color('#5a5248'), tile = new THREE.Color('#6d6a60')
+    const grass = new THREE.Color('#d8e0c0'), dry = new THREE.Color('#f0e0c0'), dirt = new THREE.Color('#9a7a5a'), dead = new THREE.Color('#8a8078'), tile = new THREE.Color('#b0aca0')
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i), z = pos.getZ(i)
       const d = Math.hypot(x, z)
@@ -226,7 +238,9 @@ function Ground({ spec }: { spec: BossSpec }) {
     return g
   }, [])
   void spec
-  return <mesh geometry={geo} receiveShadow><meshStandardMaterial vertexColors roughness={0.95} /></mesh>
+  const [map, nor, rough] = useTexture(['/ph/tex/forrest_ground_01_Diffuse.webp', '/ph/tex/forrest_ground_01_nor_gl.webp', '/ph/tex/forrest_ground_01_Rough.webp'])
+  useMemo(() => { [map, nor, rough].forEach((t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(90, 90); t.anisotropy = 8 }); map.colorSpace = THREE.SRGBColorSpace }, [map, nor, rough])
+  return <mesh geometry={geo} receiveShadow><meshStandardMaterial vertexColors map={map} normalMap={nor} roughnessMap={rough} normalScale={new THREE.Vector2(1.2, 1.2)} /></mesh>
 }
 
 function Mountains({ spec }: { spec: BossSpec }) {
@@ -240,7 +254,7 @@ function Mountains({ spec }: { spec: BossSpec }) {
 function Torch({ p, i }: { p: [number, number, number]; i: number }) {
   const l = useRef<THREE.PointLight>(null)
   useFrame((st) => { if (l.current) l.current.intensity = 9 + Math.sin(st.clock.elapsedTime * 11 + i) * 2 + Math.sin(st.clock.elapsedTime * 23 + i * 3) * 1.4 })
-  return <pointLight ref={l} position={[p[0], 2.2, p[2]]} color="#ff9a40" intensity={9} distance={9} decay={1.6} />
+  return <pointLight ref={l} position={[p[0], 1.2, p[2]]} color="#ff9a40" intensity={9} distance={9} decay={1.6} />
 }
 
 function Shard({ p, got, color }: { p: [number, number, number]; got: boolean; color: string }) {
@@ -271,12 +285,12 @@ function Message({ m, read }: { m: { p: [number, number, number]; text: string }
 /* ------------------------------------------------------------------ actors */
 type Api = { set: (p: Partial<{ anim: string; n: number; claim: Claim | null; flag: '' | 'cap' | 'real' | 'warn' }>) => void }
 
-function Actor({ name, api, bubble = true, scale = 1 }: { name: string; api: React.MutableRefObject<Api | null>; bubble?: boolean; scale?: number }) {
+function Actor({ name, api, bubble = true, scale = 1, keep }: { name: string; api: React.MutableRefObject<Api | null>; bubble?: boolean; scale?: number; keep?: string[] }) {
   const [v, setV] = useState<{ anim: string; n: number; claim: Claim | null; flag: '' | 'cap' | 'real' | 'warn' }>({ anim: 'Idle', n: 0, claim: null, flag: '' })
   useEffect(() => { api.current = { set: (p) => setV((x) => ({ ...x, ...p })) } }, [api])
   return (
     <group scale={scale}>
-      <Character name={name} anim={v.anim} nonce={v.n} speed={v.anim === 'Run' ? 1.05 : 1} />
+      <Character name={name} anim={v.anim} nonce={v.n} speed={v.anim === 'Run' ? 1.05 : 1} keepProps={keep} />
       {bubble && v.claim && (
         <Html position={[0, 2.25, 0]} center distanceFactor={12} zIndexRange={[8, 0]}>
           <div className={`pointer-events-none w-max max-w-[230px] rounded-lg border-2 px-2.5 py-1.5 text-center text-[14px] font-bold leading-tight shadow-[2px_2px_0_#000] ${v.flag === 'cap' ? 'border-black bg-[#2f7d4f] text-white' : v.flag === 'real' ? 'border-black bg-[#d6452b] text-white' : v.flag === 'warn' ? 'border-[#ff3b3b] bg-[#1a1210] text-[#ffd9c9]' : 'border-black/70 bg-[#f4ecd8] text-[#1a1410]'}`}>
@@ -306,6 +320,12 @@ const blocked = (x: number, z: number, boxes: Box[]) => boxes.some((b) => x > b.
 
 /* ------------------------------------------------------------------ the loop */
 const POOL = 10
+const CINE: { from: [number, number, number]; to: [number, number, number]; look: [number, number, number]; dur: number }[] = [
+  { from: [40, 26, 80], to: [20, 18, 60], look: [0, 2, 30], dur: 8 },
+  { from: [-30, 14, 26], to: [-12, 10, 4], look: [0, 4, -30], dur: 8 },
+  { from: [8, 4, -16], to: [3, 4.5, -22], look: [0, 6, -36], dur: 7 },
+  { from: [14, 8, 30], to: [3, 3.2, 33], look: [0, 1.5, 38], dur: 6 },
+]
 
 function Loop({ spec, realm, onHit }: { spec: BossSpec; realm: ReturnType<typeof buildRealm>; onHit: (k: string) => void }) {
   const { camera, gl } = useThree()
@@ -336,6 +356,9 @@ function Loop({ spec, realm, onHit }: { spec: BossSpec; realm: ReturnType<typeof
   const shieldM = useRef<THREE.Mesh>(null)
   const touchLook = useRef<{ x: number; y: number; moved: boolean } | null>(null)
   const wasDead = useRef(false)
+  const cineT = useRef(0), cineIdx = useRef(-1)
+  const punchSide = useRef(false)
+  const armed = useQuests((s) => !!s.flags.sword)
 
   const playP = (a: string, force = false) => { if (pAnim.current !== a || force) { pAnim.current = a; if (force) pN.current++; papi.current?.set({ anim: a, n: pN.current }) } }
 
@@ -350,16 +373,18 @@ function Loop({ spec, realm, onHit }: { spec: BossSpec; realm: ReturnType<typeof
 
   const doAttack = () => {
     const st = useBoss.getState(); const T = t.current
-    if (st.screen !== 'play' || st.dead || ps.paused) return
+    if (st.screen !== 'play' || st.dead || ps.paused || ps.phone) return
     if (T.atk > 0.18 || T.roll > 0 || T.flask > 0) { if (T.atk > 0) T.queued = true; return }
     if (ps.stamina < 12) return
     ps.stamina -= 16; T.staCd = 0.6
     T.atk = 0.62; T.atkHit = false; T.queued = false
-    playP('Sword_Slash', true); sfx('tap')
+    const armed = !!useQuests.getState().flags.sword
+    punchSide.current = !punchSide.current
+    playP(armed ? 'Sword_Slash' : punchSide.current ? 'Punch_Right' : 'Punch_Left', true); sfx('tap')
   }
   const doRoll = () => {
     const st = useBoss.getState(); const T = t.current
-    if (st.screen !== 'play' || st.dead || ps.paused || T.roll > 0 || T.flask > 0 || T.atk > 0.25 || ps.stamina < 14) return
+    if (st.screen !== 'play' || st.dead || ps.paused || ps.phone || T.roll > 0 || T.flask > 0 || T.atk > 0.25 || ps.stamina < 14) return
     ps.stamina -= 22; T.staCd = 0.7; T.roll = 0.6
     const mv = readMove()
     const fwd = new THREE.Vector3(-Math.sin(camYaw.current), 0, -Math.cos(camYaw.current)), right = new THREE.Vector3(-fwd.z, 0, fwd.x)
@@ -378,6 +403,9 @@ function Loop({ spec, realm, onHit }: { spec: BossSpec; realm: ReturnType<typeof
   const interact = () => {
     const st = useBoss.getState(); const p = pos.current
     if (st.msg) return
+    if (useQuests.getState().dialog) { dialogKey('e'); return }
+    const npc = NPCS.find((n) => Math.hypot(p.x - n.p[0], p.z - n.p[2]) < 2.8)
+    if (npc) { talkTo(npc); return }
     if (p.distanceTo(BONFIRE) < 4) { useBoss.setState({ flasks: 3, hp: 100, life: st.life + 1 }); st.flash('RESTED AT THE CHAI TAPRI', 'Flasks refilled. The lies return…', 2000); sfx('ring'); return }
     const m = realm.messages.find((x) => !read.includes(x.id) && Math.hypot(p.x - x.p[0], p.z - x.p[2]) < 2.4)
     if (m) { useBoss.setState({ msg: { text: m.text, troll: m.troll, id: m.id } }); sfx('meh') }
@@ -385,12 +413,13 @@ function Loop({ spec, realm, onHit }: { spec: BossSpec; realm: ReturnType<typeof
   // message verdicts come from the HUD (keys 1/2)
   useEffect(() => {
     const k = (ev: KeyboardEvent) => {
+      if (useQuests.getState().dialog && (ev.key === '1' || ev.key === '2')) { dialogKey(ev.key); return }
       const st = useBoss.getState(); if (!st.msg) return
       if (ev.key !== '1' && ev.key !== '2') return
       const callCap = ev.key === '1'
       const m = st.msg
       setRead((r) => [...r, m.id]); useBoss.setState({ msg: null })
-      if (m.troll && callCap) { useBoss.setState({ score: st.score + 200 }); st.log('🧢 Called the troll message. +200', 'good') }
+      if (m.troll && callCap) { useBoss.setState({ score: st.score + 200 }); st.log('🧢 Called the troll message. +200', 'good'); progress('trolls') }
       else if (!m.troll && !callCap) { useBoss.setState({ score: st.score + 150, flasks: Math.min(5, st.flasks + 1) }); st.log('🤝 Legit message. +150, +1 chai flask', 'good') }
       else if (m.troll && !callCap) { st.flash('IT WAS A TRAP', 'You believed a lie. They are coming.', 1800); for (let i = 0; i < 3; i++) spawn(true, 6 + i) }
       else { useBoss.setState({ score: Math.max(0, st.score - 50) }); st.log('❌ That message was legit. −50', 'bad') }
@@ -468,7 +497,7 @@ function Loop({ spec, realm, onHit }: { spec: BossSpec; realm: ReturnType<typeof
     const st = useBoss.getState()
     const T = t.current
     const p = pos.current
-    const live = st.screen === 'play' && !st.ended && !st.dead && !ps.paused
+    const live = st.screen === 'play' && !st.ended && !st.dead && !ps.paused && st.cine < 0
     const shield = st.shards.some((x) => !x)
     ;(input as { attack?: boolean }).attack && ((input as { attack?: boolean }).attack = false, doAttack())
     const ij = input as { roll?: boolean; flask?: boolean; lockon?: boolean; use?: boolean }
@@ -494,7 +523,7 @@ function Loop({ spec, realm, onHit }: { spec: BossSpec; realm: ReturnType<typeof
     ps.lock = !!lockPos
 
     /* movement */
-    const mv = live ? readMove() : { x: 0, y: 0 }
+    const mv = live && !ps.phone ? readMove() : { x: 0, y: 0 }
     const fwd = new THREE.Vector3(-Math.sin(camYaw.current), 0, -Math.cos(camYaw.current)), right = new THREE.Vector3(-fwd.z, 0, fwd.x)
     const want = fwd.clone().multiplyScalar(-mv.y).add(right.clone().multiplyScalar(mv.x))
     const moving = want.lengthSq() > 0.01
@@ -510,7 +539,7 @@ function Loop({ spec, realm, onHit }: { spec: BossSpec; realm: ReturnType<typeof
     if (lockPos && T.roll <= 0) facing.current = Math.atan2(lockPos.x - p.x, lockPos.z - p.z)
     pushOut(p, 0.45, realm.boxes, 0)
     if (T.staCd <= 0) ps.stamina = Math.min(100, ps.stamina + 34 * dt)
-    if (live && T.roll <= 0 && T.atk <= 0 && T.hurt <= 0 && T.flask <= 0) playP(moving ? (sprint ? 'Run' : 'Run') : 'Idle_Sword')
+    if (live && T.roll <= 0 && T.atk <= 0 && T.hurt <= 0 && T.flask <= 0) playP(ps.phone ? 'Idle_Neutral' : moving ? 'Run' : armed ? 'Idle_Sword' : 'Idle')
     if (pg.current) { pg.current.position.copy(p); pg.current.rotation.y = facing.current }
 
     /* sword hit window */
@@ -522,19 +551,20 @@ function Loop({ spec, realm, onHit }: { spec: BossSpec; realm: ReturnType<typeof
         if (!e.alive || e.dying > 0) continue
         const to = e.pos.clone().sub(p); to.y = 0
         const d = to.length()
-        if (d < 2.7 && to.normalize().dot(f) > 0.2) {
+        if (d < (armed ? 2.7 : 2.0) && to.normalize().dot(f) > 0.2) {
           hitAny = true
           e.hp -= 1; e.kb.copy(f).multiplyScalar(5); e.wind = 0
           if (e.honest || e.hp <= 0) {
             e.dying = 1.6
             e.api.current?.set({ anim: 'Death', n: e.key * 10 + 1, flag: e.claim.cap ? 'cap' : 'real' })
-            st.shot(e.claim); onHit(e.claim.cap ? 'cap' : 'real')
+            st.shot(e.claim); onHit(e.claim.cap ? 'cap' : 'real'); if (e.claim.cap) { progress('cap5'); progress('sword') }
           } else { e.api.current?.set({ anim: 'HitRecieve', n: e.key * 10 + Math.floor(Math.random() * 9) + 2 }); onHit('cap'); sfx('tap') }
         }
       }
       if (!shield) {
         const to = ARENA.clone().sub(p); to.y = 0
-        if (to.length() < 4.6 && to.normalize().dot(f) > 0.1) {
+        if (to.length() < 4.6 && to.normalize().dot(f) > 0.1 && !armed) { hitAny = true; st.log('👊 Your fists can\'t hurt it. Get a blade from the blacksmith.', 'meh') }
+        else if (to.length() < 4.6 && to.normalize().dot(f) > 0.1) {
           hitAny = true
           st.bossHit(boss.current.stance === 'lie'); onHit(boss.current.stance === 'lie' ? 'boss' : 'real')
           if (boss.current.stance === 'truth') { hurtPlayer(6, 'It was telling the truth. Damage reflected') }
@@ -550,6 +580,11 @@ function Loop({ spec, realm, onHit }: { spec: BossSpec; realm: ReturnType<typeof
     if (p.distanceTo(BONFIRE) < 4) prompt = 'E · rest at the chai tapri'
     const nearMsg = realm.messages.find((x) => !read.includes(x.id) && Math.hypot(p.x - x.p[0], p.z - x.p[2]) < 2.4)
     if (nearMsg) prompt = 'E · read message'
+    const nearNpc = NPCS.find((n) => Math.hypot(p.x - n.p[0], p.z - n.p[2]) < 2.8)
+    if (nearNpc) prompt = useQuests.getState().dialog ? 'E · continue' : `E · talk to ${nearNpc.name.split(',')[0]}`
+    const idq = useQuests.getState().quests.find((q) => q.id === 'idcard')
+    if (idq && !idq.done && Math.hypot(p.x - ID_CARD[0], p.z - ID_CARD[2]) < 1.8) progress('idcard')
+    if (useQuests.getState().dialog && !nearNpc) useQuests.setState({ dialog: null })
     ps.prompt = prompt
 
     /* navigation */
@@ -608,7 +643,7 @@ function Loop({ spec, realm, onHit }: { spec: BossSpec; realm: ReturnType<typeof
         const lines = spec.phases[st.bossPhase].boss.filter((b) => b.cap === (B.stance === 'lie'))
         B.line = lines[Math.floor(Math.random() * lines.length)] ?? B.line
         bossApi.current?.set({ claim: B.line })
-        if (p.distanceTo(ARENA) < 34) speak(B.line.text)
+        if (p.distanceTo(ARENA) < 34) speak(B.line.text, { name: spec.name })
       }
       if (!shield && p.distanceTo(ARENA) < ARENA_R + 4) {
         B.atkT -= dt
@@ -659,6 +694,18 @@ function Loop({ spec, realm, onHit }: { spec: BossSpec; realm: ReturnType<typeof
       if (o.p.y < 0 || o.p.distanceTo(ARENA) > 40) o.alive = false
     })
 
+    /* cinematic camera */
+    if (st.cine >= 0) {
+      const cs = CINE[Math.min(st.cine, CINE.length - 1)]
+      cineT.current = cineIdx.current === st.cine ? cineT.current + dt : 0
+      cineIdx.current = st.cine
+      const k = Math.min(1, cineT.current / cs.dur)
+      const e = k * k * (3 - 2 * k)
+      const cp = new THREE.Vector3(...cs.from).lerp(new THREE.Vector3(...cs.to), e)
+      camera.position.lerp(cp, cineT.current < 0.05 ? 1 : Math.min(1, dt * 3))
+      camera.lookAt(new THREE.Vector3(...cs.look))
+      return
+    }
     /* camera: over-the-shoulder, follows lock target */
     if (lockPos) { const want2 = Math.atan2(-(lockPos.x - p.x), -(lockPos.z - p.z)); camYaw.current += (((want2 - camYaw.current + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * Math.min(1, dt * 6) }
     const head = new THREE.Vector3(p.x, 1.55, p.z)
@@ -674,12 +721,14 @@ function Loop({ spec, realm, onHit }: { spec: BossSpec; realm: ReturnType<typeof
 
   return (
     <>
-      <group ref={pg}><Actor name={PLAYER} api={papi} bubble={false} /><pointLight position={[0, 2.2, -2.5]} color="#ffe8c8" intensity={6} distance={7} /></group>
+      <group ref={pg}><Actor name={PLAYER} api={papi} bubble={false} keep={armed ? ['Sword'] : []} /><pointLight position={[0, 2.2, -2.5]} color="#ffe8c8" intensity={6} distance={7} /></group>
       {ens.current.map((e, i) => <group key={i} ref={(r) => { egs.current[i] = r }} visible={false}><EnemyChar e={e} /></group>)}
       {orbs.current.map((_, i) => <mesh key={i} ref={(r) => { orbM.current[i] = r }} visible={false}><sphereGeometry args={[0.4, 14, 10]} /><meshBasicMaterial color="#ff4a2f" toneMapped={false} /></mesh>)}
       {Array.from({ length: 6 }, (_, i) => <mesh key={i} ref={(r) => { slamM.current[i] = r }} rotation={[-Math.PI / 2, 0, 0]} visible={false}><ringGeometry args={[0.85, 1, 48]} /><meshBasicMaterial color="#ff4a2f" transparent opacity={0.5} toneMapped={false} side={THREE.DoubleSide} /></mesh>)}
       {realm.shards.map((s, i) => <Shard key={i} p={s} got={shards[i]} color={['#7af7ff', '#ffe26a', '#c8ff7a'][i]} />)}
       {realm.messages.map((m) => <Message key={m.id} m={m} read={read.includes(m.id)} />)}
+      {NPCS.map((n) => <NpcActor key={n.id} n={n} />)}
+      <IdCard />
       <group position={[ARENA.x, 0, ARENA.z]}>
         <group ref={bossG} scale={BOSS_SCALE}><BossChar spec={spec} api={bossApi} line={boss.current.line} /></group>
         <mesh ref={bossRing} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.06, 0]}><ringGeometry args={[3.6, 4.1, 64]} /><meshBasicMaterial color="#ffc94a" toneMapped={false} /></mesh>
@@ -688,6 +737,34 @@ function Loop({ spec, realm, onHit }: { spec: BossSpec; realm: ReturnType<typeof
         <Sparkles count={60} scale={[26, 8, 26]} position={[0, 4, 0]} size={5} speed={0.5} color="#ffb070" />
       </group>
     </>
+  )
+}
+
+function NpcActor({ n }: { n: (typeof NPCS)[number] }) {
+  const api = useRef<Api | null>(null)
+  const talking = useQuests((s) => s.dialog?.npc.id === n.id)
+  useEffect(() => { api.current?.set({ anim: talking ? 'Interact' : 'Idle', n: talking ? Date.now() : 0 }) }, [talking])
+  return (
+    <group position={n.p} rotation={[0, n.r, 0]}>
+      <Actor name={n.model} api={api} bubble={false} />
+      <Html position={[0, 2.35, 0]} center distanceFactor={6} zIndexRange={[7, 0]}>
+        <div className="souls pointer-events-none whitespace-nowrap text-[11px] tracking-[0.25em] text-[#e8d6a8] [text-shadow:0_1px_4px_#000]">{n.name.split(',')[0]}</div>
+      </Html>
+    </group>
+  )
+}
+
+function IdCard() {
+  const q = useQuests((s) => s.quests.find((x) => x.id === 'idcard'))
+  const m = useRef<THREE.Mesh>(null)
+  useFrame((st) => { if (m.current) m.current.rotation.y = st.clock.elapsedTime * 2 })
+  if (!q || q.done) return null
+  return (
+    <group position={ID_CARD}>
+      <mesh ref={m}><boxGeometry args={[0.5, 0.32, 0.03]} /><meshStandardMaterial color="#ffffff" emissive="#ffffff" emissiveIntensity={2} toneMapped={false} /></mesh>
+      <pointLight color="#ffffff" intensity={8} distance={6} />
+      <mesh position={[0, 30, 0]}><cylinderGeometry args={[0.2, 0.4, 60, 8, 1, true]} /><meshBasicMaterial color="#ffffff" transparent opacity={0.18} depthWrite={false} blending={THREE.AdditiveBlending} /></mesh>
+    </group>
   )
 }
 
@@ -720,17 +797,15 @@ export function Realm({ spec, onHit }: { spec: BossSpec; onHit: (k: string) => v
   const fog = useMemo(() => new THREE.Color(spec.sky[1]).lerp(new THREE.Color('#c9a27a'), 0.55).multiplyScalar(0.8), [spec])
   return (
     <Canvas shadows dpr={[1, 1.5]} camera={{ fov: 58, near: 0.1, far: 600, position: [0, 4, 48] }} gl={{ antialias: false }}>
-      <color attach="background" args={[fog]} />
-      <fog attach="fog" args={[fog, 30, 190]} />
-      <Sky distance={4500} sunPosition={[-80, 18, -120]} turbidity={7} rayleigh={2.4} mieCoefficient={0.012} mieDirectionalG={0.86} />
+      <fog attach="fog" args={[fog, 40, 230]} />
+      <Suspense fallback={null}><Environment files="/ph/sky.hdr" background backgroundIntensity={0.8} environmentIntensity={0.5} /></Suspense>
       <hemisphereLight args={['#ffd9b0', '#3a4a2a', 0.75]} />
       <ambientLight intensity={0.25} />
       <SunFollow sun={sun} />
       <directionalLight ref={sun} castShadow position={[-40, 30, -60]} intensity={2.4} color="#ffcf9a" shadow-mapSize={[2048, 2048]} shadow-bias={-0.0004} shadow-camera-left={-40} shadow-camera-right={40} shadow-camera-top={40} shadow-camera-bottom={-40} shadow-camera-far={200} />
       <Suspense fallback={null}>
         <Ground spec={spec} />
-        <Mountains spec={spec} />
-        {Object.entries(realm.scatter).map(([m, items]) => <Scatter key={m} m={m} items={items} shadow={/Tree|Pine|Rock|Bush/.test(m)} />)}
+        {Object.entries(realm.scatter).map(([m, items]) => <Scatter key={m} m={m} items={items} shadow={/Tree|Pine|rock|boulder|cliff|trunk|root/.test(m)} />)}
         {realm.single.map((s, i) => <Model key={i} {...s} />)}
         {realm.torches.map((p, i) => <Torch key={i} p={p} i={i} />)}
         <pointLight position={[BONFIRE.x, 1.2, BONFIRE.z]} color="#ff8a30" intensity={30} distance={14} />
@@ -761,7 +836,7 @@ function SunFollow({ sun }: { sun: React.RefObject<THREE.DirectionalLight> }) {
   return null
 }
 
-const MODELS = ['Tree', 'Tree_3', 'Pine', 'TwistedTree', 'TwistedTree_3', 'DeadTree', 'DeadTree_3', 'Bush', 'BushwithFlowers', 'Fern', 'Grass', 'GrassWispy', 'TallGrass', 'FlowerGroup', 'RockMedium', 'RockMedium_2', 'RockMedium_3', 'RockPathRoundWide', 'RockPathSquareWide', 'Clover', 'Plant', 'FantasyInn', 'BellTower', 'Mill', 'FantasyStable', 'FantasyBarracks', 'Well', 'Bonfire', 'Cart', 'MarketStand', 'Gazebo', 'Crate', 'Fence', 'Bench', 'k_pillar_decorated', 'k_column', 'k_wall_broken', 'k_wall_arched', 'k_rubble_half', 'k_banner_patternA_red', 'k_floor_tile_large_rocks', 'k_torch_lit']
+const MODELS = ['ph_grass_medium_01', 'ph_fern_02', 'ph_shrub_03', 'ph_shrub_01', 'ph_moss_01', 'ph_tree_stump_01', 'ph_rock_moss_set_01', 'ph_rock_moss_set_02', 'ph_namaqualand_boulder_02', 'ph_dead_tree_trunk', 'ph_dead_tree_trunk_02', 'ph_root_cluster_01', 'ph_coastal_cliff_01', 'ph_stone_fire_pit', 'ph_wooden_lantern_01', 'ph_gothic_statue', 'ph_rock_face_01', 'Tree', 'Tree_3', 'Pine', 'TwistedTree', 'TwistedTree_3', 'DeadTree', 'DeadTree_3', 'Bush', 'BushwithFlowers', 'Fern', 'Grass', 'GrassWispy', 'TallGrass', 'FlowerGroup', 'RockMedium', 'RockMedium_2', 'RockMedium_3', 'RockPathRoundWide', 'RockPathSquareWide', 'Clover', 'Plant', 'FantasyInn', 'BellTower', 'Mill', 'FantasyStable', 'FantasyBarracks', 'Well', 'Bonfire', 'Cart', 'MarketStand', 'Gazebo', 'Crate', 'Fence', 'Bench', 'k_pillar_decorated', 'k_column', 'k_wall_broken', 'k_wall_arched', 'k_rubble_half', 'k_banner_patternA_red', 'k_floor_tile_large_rocks', 'k_torch_lit']
 export const preloadRealm = (spec?: BossSpec | null) => {
   MODELS.forEach((m) => useGLTF.preload(W(m)))
   ;[...ENEMY_CHARS, PLAYER, spec?.model ?? 'q_Business'].forEach((n) => useGLTF.preload(`/models/${n}.glb`))

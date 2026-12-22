@@ -10,7 +10,7 @@ import type { BoardRow } from './types'
 import { TouchControls } from '../arcade/Touch'
 import { input } from '../arcade/input'
 import { isMuted, setMuted } from '../game/sfx'
-import { hush, speak } from './voice'
+import { hush } from './voice'
 
 const ease = [0.23, 1, 0.32, 1] as const
 
@@ -143,7 +143,6 @@ export function Intro() {
   const [info, setInfo] = useState<Awaited<ReturnType<typeof loadBoss>>>(null)
   const [name, setName] = useState(() => { try { return localStorage.getItem('fb-name') || '' } catch { return '' } })
   useEffect(() => { preloadBoss(spec); if (spec.id) loadBoss(spec.id).then(setInfo) }, [spec])
-  useEffect(() => { const t = setTimeout(() => speak(spec.intro), 450); return () => { clearTimeout(t) } }, [spec])
   const fight = () => { try { localStorage.setItem('fb-name', name.trim().slice(0, 24)) } catch { /* */ } begin() }
   useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Enter' && (e.target as HTMLElement).tagName !== 'INPUT') fight() }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k) })
   return (

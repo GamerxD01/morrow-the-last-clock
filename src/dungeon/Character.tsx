@@ -17,11 +17,11 @@ const KEEP: Partial<Record<CharName, string[]>> = {
 const PROPS = /sword|shield|axe|knife|crossbow|wand|staff|spellbook|throwable|mug|blade|arrow|quiver|gun|pistol|rifle/i
 
 /** A KayKit character with its own animation mixer. `anim` is the clip name to play (cross-faded). */
-export function Character({ name, anim = 'Idle', speed = 1, tint, nonce = 0, onReady }: { name: CharName; anim?: string; speed?: number; tint?: string; nonce?: number; onReady?: (o: THREE.Object3D) => void }) {
+export function Character({ name, anim = 'Idle', speed = 1, tint, nonce = 0, onReady, keepProps }: { name: CharName; anim?: string; speed?: number; tint?: string; nonce?: number; onReady?: (o: THREE.Object3D) => void; keepProps?: string[] }) {
   const { scene, animations } = useGLTF(`/models/${name}.glb`)
   const clone = useMemo(() => {
     const c = SkeletonUtils.clone(scene)
-    const keep = KEEP[name]
+    const keep = keepProps ?? KEEP[name]
     c.traverse((o) => {
       const m = o as THREE.Mesh
       if (m.isMesh) {
@@ -41,7 +41,7 @@ export function Character({ name, anim = 'Idle', speed = 1, tint, nonce = 0, onR
     const h = box.max.y - box.min.y
     if (h > 0.01 && (h < 1.2 || h > 2.6)) { const k = 1.8 / h; c.scale.multiplyScalar(k); c.position.y -= box.min.y * k }
     return c
-  }, [scene, name, tint])
+  }, [scene, name, tint, keepProps?.join()])
   const group = useRef<THREE.Group>(null)
   const { actions } = useAnimations(animations, group)
   const current = useRef<string | null>(null)
