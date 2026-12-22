@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { motion } from 'motion/react'
-import { Brain, Flame, IndianRupee, Sparkles, TrendingUp } from 'lucide-react'
+import { Brain, Flame, IndianRupee, Sparkles, TrendingUp, Volume2, VolumeX } from 'lucide-react'
+import { isMuted, setMuted } from '../game/sfx'
 import { useGame } from '../game/store'
 import { aiStatus, onAiStatus } from '../game/ai'
 
@@ -52,6 +53,7 @@ export function Hud() {
       </div>
       <div className="hidden items-center gap-2 font-mono text-[11px] text-ink-2 md:flex" title={aiStatus.model ?? ''}>
         <span className={`h-2 w-2 rounded-full ${aiStatus.live ? 'bg-ok' : 'bg-mute'}`} />{aiStatus.live ? 'AI live' : 'offline brain'}
+        <button className="ml-2 rounded p-1 hover:bg-ink/10" aria-label="Toggle sound" onClick={() => { setMuted(!isMuted()); f((n) => n + 1) }}>{isMuted() ? <VolumeX size={14} /> : <Volume2 size={14} />}</button>
       </div>
       <div className="col-span-2 h-1 overflow-hidden rounded-full bg-ink/10 md:col-span-4">
         <div className="h-full bg-ink transition-[width] duration-500" style={{ width: `${dayPct}%` }} />

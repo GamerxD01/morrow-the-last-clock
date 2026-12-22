@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { sfx } from '../game/sfx'
 import { motion } from 'motion/react'
 import { PhoneIncoming } from 'lucide-react'
 import { FAMILY_CALLS, FAMILY_CHOICES } from '../game/content'
@@ -7,6 +8,7 @@ import { useGame } from '../game/store'
 export function FamilyCall({ onDone }: { onDone: () => void }) {
   const [call] = useState(() => FAMILY_CALLS[Math.floor(Math.random() * FAMILY_CALLS.length)])
   const [picked, setPicked] = useState<(typeof FAMILY_CHOICES)[number] | null>(null)
+  useEffect(() => { if (picked) return; sfx('ring'); const t = setInterval(() => sfx('ring'), 1600); return () => clearInterval(t) }, [picked])
   const choose = (c: (typeof FAMILY_CHOICES)[number]) => {
     setPicked(c)
     useGame.getState().family(c.sanity - 8, c.larp ?? 0)

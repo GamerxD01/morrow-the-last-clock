@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import type { Application, Listing, LogEvent, Mail, Mode, Place } from './types'
 import { offlineListings } from './content'
 import { callAI } from './ai'
+import { sfx } from './sfx'
 import { clamp, hashString, mulberry32, todayKey, uid } from './rng'
 
 export type Panel = null | 'board' | 'inbox' | 'post' | 'interview' | 'takehome' | 'chai' | 'family' | 'sleep' | 'pause'
@@ -90,6 +91,7 @@ export const useGame = create<S>((set, get) => ({
   setNear: (near) => set({ near }),
   toast: (text, tone = 'meh') => {
     const id = uid()
+    sfx(tone)
     set((s) => ({ toasts: [...s.toasts.slice(-3), { id, text, tone }], log: [...s.log, { day: s.day, text, tone }] }))
     setTimeout(() => get().dropToast(id), 3600)
   },
@@ -151,6 +153,7 @@ export const useGame = create<S>((set, get) => ({
     const l = s.listings.find((x) => x.id === id)
     if (!l || l.verdict) return
     if (!s.spend(0.5)) return
+    sfx('tap')
     const all = [...s.realSkills, ...s.padded]
     const app: Application = {
       id: uid(), listing: l, status: 'applied', dayApplied: s.day, resolveOn: s.day + 1, referred: s.referral && !l.isScam, followedUp: false,

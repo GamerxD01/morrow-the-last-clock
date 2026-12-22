@@ -6,6 +6,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { callAI, offlineGrade, offlineQuestion, offlineReaction, type InterviewReply } from '../game/ai'
 import type { ChatTurn } from '../game/types'
 import { pick } from '../game/rng'
+import { sfx } from '../game/sfx'
 
 const MAX_Q = 4
 const NAMES = ['Ananya (Eng Manager)', 'Vikram (Staff Engineer)', 'Meera (CTO)', 'Arjun (Senior SDE)', 'Kavya (Tech Lead)']
@@ -72,7 +73,7 @@ function Interview({ appId, onExit }: { appId: string; onExit: () => void }) {
     if (nAnswers) {
       setScores((s) => [...s, { q: res.quality, h: res.honesty }])
       setTell(res.tell || null)
-      if (res.caught) { newCaught = caught + 1; setCaught(newCaught); setFlash(true); setTimeout(() => setFlash(false), 1400) }
+      if (res.caught) { sfx('stamp'); newCaught = caught + 1; setCaught(newCaught); setFlash(true); setTimeout(() => setFlash(false), 1400) }
     }
     const done = nAnswers >= MAX_Q || newCaught >= 2 || !res.question
     if (!done) { next.push({ who: 'them', text: res.question }); setAsked((a) => [...a, res.question]) }
@@ -84,6 +85,7 @@ function Interview({ appId, onExit }: { appId: string; onExit: () => void }) {
       const offer = newCaught < 2 && (res.verdict ? res.verdict === 'offer' && avg >= 45 : avg >= 58 && newCaught === 0)
       const feedback = res.feedback || (newCaught >= 2 ? 'You claimed things you could not explain. Twice.' : offer ? 'Clear, honest, practical. We would like to work with you.' : 'Not enough depth on what you claimed.')
       setTimeout(() => {
+        sfx('stamp')
         setVerdict({ offer, feedback })
         useGame.getState().finishInterview(appId, offer, newCaught > 0, Math.round(avg))
       }, 900)

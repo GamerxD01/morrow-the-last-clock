@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { X } from 'lucide-react'
 import { Campus, BUILDINGS } from './Campus'
 import { Hud } from './Hud'
+import { Objective } from './Objective'
 import { Toasts } from './Toasts'
 import { Hostel } from './Hostel'
 import { Cell } from './Cell'
@@ -46,6 +47,7 @@ export default function Play() {
   return (
     <main className="mx-auto flex min-h-full max-w-6xl flex-col gap-3 px-3 py-3 md:px-5 md:py-5">
       <Hud />
+      <Objective />
       <div className="relative">
         <Campus onEnter={enter} onNear={setNear} paused={!!place || calling} hour={hour} />
         {/* badges over buildings */}
