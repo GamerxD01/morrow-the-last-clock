@@ -20,13 +20,13 @@ A frozen office cathedral, a Chairman who learns how you fight, and the resignat
 
 ## Links
 
-- Play: https://placement-szn.vercel.app
-- Repo: https://github.com/GamerxD01/placement-szn
-- Demo video: upload `morrow_trailer.mp4` (YouTube, unlisted) or record a 60–90 s run
+- Play: https://morrow-after-hours.vercel.app
+- Repo: https://github.com/GamerxD01/morrow-the-last-clock
+- Demo video: Morrow-Last-Minute-Demo.mp4 (90 s), uploaded to YouTube
 
 ## Checklist before 6:00 PM IST
 
-- [x] Live on placement-szn.vercel.app (AI live, about 1.2 s per call)
+- [x] Live on morrow-after-hours.vercel.app (AI live, about 1.2 s per call)
 - [ ] Play one run on the live link
 - [ ] Upload the demo video and paste the link
 - [ ] Paste the 2 sentences into Devpost, plus the repo and play links

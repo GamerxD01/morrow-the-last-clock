@@ -6,7 +6,7 @@ Six o'clock never comes. The office has frozen into a cathedral, three bells hol
 
 Built for **Larpathon 2026**: *turn your real problem into a playable game.* The real problem here is burnout, the hour that never ends: overtime, HR reports, a phone that keeps pulling you back in, and the fear of actually handing in the letter.
 
-▶ **Play:** https://placement-szn.vercel.app
+▶ **Play:** https://morrow-after-hours.vercel.app
 
 ## How it plays
 
