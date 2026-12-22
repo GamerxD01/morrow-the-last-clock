@@ -27,6 +27,7 @@ interface A {
   cls: ClassId
   questCaps: number
   questDone: boolean
+  dying: boolean
   kills: number
   pickClass: (mode: Mode) => void
   setClass: (c: ClassId) => void
@@ -75,6 +76,7 @@ interface A {
   gotReferral: () => void
   pop: (text: string, tone?: Pop['tone']) => void
   finish: (r: 'time' | 'burnout' | 'broke') => void
+  finishNow: (r: 'time' | 'burnout' | 'broke') => void
 }
 
 const mult = (s: A) => (s.elapsed < s.multUntil ? 1.5 : 1) * (1 + Math.min(s.combo, 10) * 0.25)
@@ -99,7 +101,7 @@ async function fetchDeck(mode: Mode, seed: number, runId: number) {
 }
 
 export const useArcade = create<A>((set, get) => ({
-  phase: 'title', cls: 'knight', questCaps: 0, questDone: false, kills: 0, mode: 'classic', seed: 1, runId: 0, time: RUN_SECONDS, elapsed: 0, sanity: 100, cash: 5000, heat: 0, score: 0, combo: 0, multUntil: 0,
+  phase: 'title', dying: false, cls: 'knight', questCaps: 0, questDone: false, kills: 0, mode: 'classic', seed: 1, runId: 0, time: RUN_SECONDS, elapsed: 0, sanity: 100, cash: 5000, heat: 0, score: 0, combo: 0, multUntil: 0,
   deck: [], deckLoading: false, pending: [], interviews: [], offers: [], overlay: null, pops: [], stats: emptyStats(), endReason: null, chaiReadyAt: 0, libReadyAt: 0, referral: false, careerBefore: 0, driveUntil: 0, nextCall: 40, nextDrive: 70,
 
   pickClass: (mode) => set({ phase: 'class', mode }),
@@ -124,14 +126,14 @@ export const useArcade = create<A>((set, get) => ({
     const runId = get().runId + 1
     set({
       phase: 'play', mode, seed, runId, time: mode === 'hell' ? 120 : RUN_SECONDS, elapsed: 0, sanity: mode === 'hell' ? 70 : 100, cash: 5000, heat: 0, score: 0, combo: 0, multUntil: 0,
-      pending: [], interviews: [], offers: [], overlay: null, pops: [], stats: emptyStats(), endReason: null, chaiReadyAt: 0, libReadyAt: 0, referral: false, questCaps: 0, questDone: false, kills: 0, driveUntil: 0, nextCall: 35 + Math.random() * 20, nextDrive: 60 + Math.random() * 20,
+      pending: [], interviews: [], offers: [], overlay: null, pops: [], stats: emptyStats(), endReason: null, chaiReadyAt: 0, libReadyAt: 0, referral: false, dying: false, questCaps: 0, questDone: false, kills: 0, driveUntil: 0, nextCall: 35 + Math.random() * 20, nextDrive: 60 + Math.random() * 20,
     })
     fetchDeck(mode, seed, runId)
   },
 
   tick: (dt) => {
     const s = get()
-    if (s.phase !== 'play' || s.overlay) return
+    if (s.phase !== 'play' || s.overlay || s.dying) return
     const time = s.time - dt
     const elapsed = s.elapsed + dt
     const ready = s.pending.filter((p) => p.readyAt <= elapsed)
@@ -248,6 +250,15 @@ export const useArcade = create<A>((set, get) => ({
   },
 
   finish: (endReason) => {
+    if (get().phase !== 'play') return
+    if (endReason !== 'time' && !get().dying) {
+      set({ dying: true, overlay: null })
+      setTimeout(() => { set({ dying: false }); useArcade.setState({ dying: false }); get().finishNow(endReason) }, 1700)
+      return
+    }
+    get().finishNow(endReason)
+  },
+  finishNow: (endReason) => {
     if (get().phase !== 'play') return
     const s = get()
     const before = addCareer({}).offers

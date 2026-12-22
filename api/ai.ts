@@ -78,6 +78,7 @@ const tasks: Record<string, (p: Record<string, any>) => Promise<unknown>> = {
         role: 'user',
         content: `Generate ${count} internship listings for day ${num(p.day, 1, 10, 1)} of placement season. Candidate claims skills: ${clip((p.skills || []).join(', '), 200)}.
 Listings at indexes ${JSON.stringify(scamSlots)} (0-based) MUST be scams that look tempting: give each exactly 2 subtle red flags (e.g. registration/training fee, Telegram/WhatsApp-only HR, personal gmail recruiter, absurd stipend for no skills, instant offer with no interview, wants Aadhaar/bank details early, fake urgency). Make the red flags visible in the blurb/contact/applyVia text, but not cartoonishly obvious.
+Tone: short, punchy, Gen-Z brainrot campus humour (players read each card in 6 seconds).
 All other listings are legit fictional Indian startups (invent playful names like "Lassi Labs") with realistic stipends ₹10k-₹45k, and they may still have annoying-but-legal traits (unpaid trial week, 3 rounds).
 For legit ones, "priorities" = what their take-home reviewers secretly grade: always "core" plus two of ["tests","docs","deploy","edge"]. Hint at those priorities in the blurb.
 JSON: {"listings":[{"company":str,"role":str,"stipend":str,"location":str,"workMode":"Remote"|"Onsite"|"Hybrid","skills":[3 str],"blurb":str (max 2 sentences),"contact":str,"applyVia":str,"redFlags":[str],"priorities":[str]}]}`,
@@ -100,34 +101,30 @@ JSON: {"listings":[{"company":str,"role":str,"stipend":str,"location":str,"workM
   },
 
   async interview(p) {
-    const history: { who: string; text: string }[] = Array.isArray(p.history) ? p.history.slice(-10) : []
-    const turn = num(p.turn, 0, 6, 0)
-    const last = turn >= num(p.maxTurns, 1, 6, 4)
+    const history: { who: string; text: string }[] = Array.isArray(p.history) ? p.history.slice(-6) : []
+    const answered = history.some((h) => h.who === 'you')
     const out = await chat([
       {
         role: 'system',
         content: `${SYS_WORLD}
-You are ${clip(p.interviewer, 40)}, a sharp but fair interviewer at ${clip(p.company, 40)} hiring a ${clip(p.role, 40)}.
-The candidate's resume claims: ${clip((p.claimed || []).join(', '), 200)}. Some claims may be LARP (skills they don't really have).
-Their LinkedIn hype level (LARP heat) is ${num(p.heat, 0, 100, 0)}/100: the higher it is, the more you poke at claims.
-Rules:
-- Ask ONE concrete, practical question at a time about a claimed skill. Prefer follow-ups that a real user of that skill could answer from experience and a LARPer could not (debugging stories, trade-offs, specific gotchas).
-- Score the candidate's LAST answer: "quality" (0-100, technical substance) and "honesty" (0-100, how genuine it sounds). Honest "I haven't used it in production, but here's how I'd approach it" is GOOD, high honesty. Buzzwords, vague hype, invented metrics, contradictions with earlier answers = low honesty.
-- "caught": true only if the last answer is clearly bluffing about a claimed skill.
-- "tell": max 10 words, why you scored it that way (shown to the player like a poker tell).
-- "reply": your 1-sentence in-character reaction to the last answer (a greeting if there is no answer yet).
-- ${last ? 'This was the final answer: set "question" to "" and add "verdict": "offer"|"reject" plus "feedback": one honest sentence.' : 'Then give the next "question" (max 30 words).'}
-JSON: {"reply":str,"question":str,"quality":int,"honesty":int,"caught":bool,"tell":str${last ? ',"verdict":str,"feedback":str' : ''}}`,
+You are ${clip(p.interviewer, 40)}, a dramatic skeleton interviewer at ${clip(p.company, 40)} in a brainrot dungeon game about Indian placement season. The candidate is LARPing as a "${clip(p.larpAs, 40)}" who claims ${clip((p.claimed || []).join(', '), 120)}. Their LARP heat is ${num(p.heat, 0, 100, 0)}/100 (higher = you are more suspicious).
+This is NOT a technical exam. Ask ONE short, absurd, funny "vibe check" question any college student can answer: Gen-Z / Indian-campus brainrot energy (aura, rizz, cap, Sharma ji ka beta, mess food, 8 AM classes, LinkedIn cringe, "explain X using only Bollywood dialogues", "why is there a 6-month gap", "sell me this chai", etc). Max 22 words. It can poke at their claimed skills in a silly way.
+${answered
+  ? `The candidate just answered. Score the LAST answer: "aura" 0-100 (funny, confident, creative, self-aware = high) and "cap" 0-100 (obvious lies, overclaiming, fake flex = high). Honest + funny beats fake flex. "caught": true if cap >= 70. "verdict": "offer" if aura >= 55 and cap < 70, else "reject". "reply": your dramatic 1-sentence reaction (max 18 words). "feedback": a 1-line roast or compliment (max 16 words). "tell": 3-5 word vibe read (e.g. "massive aura, zero cap").
+JSON: {"reply":str,"aura":int,"cap":int,"caught":bool,"verdict":"offer"|"reject","feedback":str,"tell":str}`
+  : `Also give exactly 3 answer options the player can tap, each max 14 words, funny: one "based" (honest and self-aware, the best), one "cap" (huge fake flex/LARP lie), one "mid" (boring corporate answer). Shuffle their order.
+JSON: {"reply":"short dramatic greeting (max 12 words)","question":str,"options":[{"text":str,"kind":"based"|"cap"|"mid"}]}`}`,
       },
-      {
-        role: 'user',
-        content: history.length ? history.map((h) => `${h.who === 'you' ? 'CANDIDATE' : 'YOU'}: ${clip(h.text, 500)}`).join('\n') : '(interview is starting, greet and ask the first question)',
-      },
-    ])
+      { role: 'user', content: history.length ? history.map((h) => `${h.who === 'you' ? 'CANDIDATE' : 'YOU'}: ${clip(h.text, 300)}`).join('\n') : '(start the interview)' },
+    ], 500)
+    if (!answered) {
+      const options = (Array.isArray(out.options) ? out.options : []).slice(0, 3).map((o: any) => ({ text: clip(o?.text, 110), kind: ['based', 'cap', 'mid'].includes(o?.kind) ? o.kind : 'mid' }))
+      return { reply: clip(out.reply, 120), question: clip(out.question, 200), options, _model: out._model }
+    }
+    const aura = num(out.aura, 0, 100, 50), cap = num(out.cap, 0, 100, 30)
     return {
-      reply: clip(out.reply, 240), question: clip(out.question, 240), quality: num(out.quality, 0, 100, 50), honesty: num(out.honesty, 0, 100, 50),
-      caught: Boolean(out.caught), tell: clip(out.tell, 80), verdict: out.verdict === 'offer' ? 'offer' : out.verdict ? 'reject' : undefined,
-      feedback: clip(out.feedback, 200), _model: out._model,
+      reply: clip(out.reply, 160), question: '', aura, cap, quality: aura, honesty: 100 - cap, caught: Boolean(out.caught) || cap >= 70,
+      verdict: out.verdict === 'offer' && cap < 70 ? 'offer' : 'reject', feedback: clip(out.feedback, 140), tell: clip(out.tell, 60), _model: out._model,
     }
   },
 

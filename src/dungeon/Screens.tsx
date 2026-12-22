@@ -23,7 +23,7 @@ const MODES: { id: Mode; label: string; icon: typeof Flame; blurb: string }[] = 
 const RULES: [string, string][] = [
   ['Ghosters', 'Skeleton recruiters who ghost you. Hit them (Space / click). They drop listing scrolls.'],
   ['Scrolls', 'Every scroll is a real-or-scam listing written by AI. APPLY to real ones, CAP the scams. 6 seconds.'],
-  ['Interview', 'Good applications unlock the gate. The Skeleton Mage asks ONE question about your class skills. Bluff and get caught.'],
+  ['Vibe check', 'Good applications unlock the gate. The Skeleton Mage asks one brainrot question. Tap an answer: max aura, zero cap. Fake flex = Caught Capping.'],
   ['Side quests', 'Rohan bhaiya refers you after you cap 3 scams. Ship a take-home in the Library for x1.5. Chai restores sanity.'],
   ['LARP heat', 'Hold Shift to sprint. Fast, but heat rises: faster ghosters and harsher interviews.'],
 ]
@@ -62,7 +62,7 @@ export function DungeonTitle() {
               LARP<br />Dungeon<span className="text-marigold">.</span>
             </motion.h1>
             <p className="mt-6 max-w-md text-lg leading-snug text-parchment/80">
-              Placement season is a dungeon. Pick the role you're going to LARP as, fight the recruiters who ghosted you, read every listing scroll for scams, and survive one question from the Skeleton Mage interviewer.
+              Placement season is a dungeon. Pick the role you're going to LARP as, fight the recruiters who ghosted you, read every listing scroll for scams, and survive the Skeleton Mage's vibe check without getting caught capping.
             </p>
             <p className="mt-3 font-mono text-sm text-marigold">The more you LARP, the less you LARP.</p>
             <div className="card mt-8 max-w-xs p-4 text-ink"><Rank offers={readCareer().offers} /></div>
@@ -136,7 +136,7 @@ export function ClassSelect() {
     <main className="flex min-h-full flex-col bg-night text-parchment">
       <div className="h-[46vh] min-h-72 w-full"><ClassStage sel={cls} /></div>
       <div className="mx-auto w-full max-w-5xl flex-1 px-5 pb-10">
-        <div className="font-mono text-[11px] uppercase tracking-[0.14em] text-parchment/70">choose who you'll LARP as · the interviewer will ask about these skills</div>
+        <div className="font-mono text-[11px] uppercase tracking-[0.14em] text-parchment/70">choose who you'll LARP as · the skeleton interviewer will vibe-check it</div>
         <div className="mt-4 grid gap-3 sm:grid-cols-2 md:grid-cols-4">
           {CLASSES.map((k, i) => (
             <button key={k.id} onClick={() => setClass(k.id)} className={`card p-4 text-left text-ink transition-transform duration-150 active:scale-[0.98] ${cls === k.id ? 'lift -translate-y-1 bg-marigold!' : 'opacity-85'}`}>

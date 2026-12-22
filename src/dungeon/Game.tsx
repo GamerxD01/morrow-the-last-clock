@@ -6,7 +6,7 @@ import { Character, Prop, type CharName } from './Character'
 import { classById } from './classes'
 import { useArcade } from '../arcade/state'
 import { bindKeyboard, input, readMove } from '../arcade/input'
-import { fx } from '../arcade/fx'
+import { burst, fx } from '../arcade/fx'
 import { sfx } from '../game/sfx'
 
 /* ------------------------------------------------------------------ layout */
@@ -136,17 +136,23 @@ function Labels() {
 }
 
 /* ------------------------------------------------------------------ actors */
-type EnemyS = { alive: boolean; pos: THREE.Vector3; hp: number; state: 'spawn' | 'chase' | 'attack' | 'hit' | 'dead'; t: number; anim: string; setAnim?: (a: string) => void; dropped: boolean; hitDone: boolean; speedMul: number }
+type EnemyS = { alive: boolean; pos: THREE.Vector3; hp: number; state: 'spawn' | 'chase' | 'attack' | 'hit' | 'dead'; t: number; anim: string; setAnim?: (a: string) => void; setTag?: (t: string) => void; dropped: boolean; hitDone: boolean; speedMul: number }
 const MAX_ENEMIES = 9
 
 function Enemy({ s }: { s: EnemyS }) {
   const g = useRef<THREE.Group>(null)
   const [anim, setAnim] = useState(s.anim)
-  useEffect(() => { s.setAnim = (a: string) => { if (s.anim !== a) { s.anim = a; setAnim(a) } } }, [s])
+  const [tag, setTag] = useState('')
+  useEffect(() => { s.setAnim = (a: string) => { if (s.anim !== a) { s.anim = a; setAnim(a) } }; s.setTag = setTag }, [s])
   useFrame(() => { if (g.current) g.current.visible = s.alive })
   return (
     <group ref={g} visible={false}>
       <group name="facing"><Character name="Skeleton_Minion" anim={anim} speed={anim.startsWith('Running') ? 1.1 : 1} /></group>
+      {tag && anim !== 'Death_A' && (
+        <Html position={[0, 3.1, 0]} center distanceFactor={14} zIndexRange={[4, 0]}>
+          <div className="pointer-events-none whitespace-nowrap rounded-full border border-ink bg-parchment px-2 py-0.5 font-mono text-[10px] text-ink shadow-[1px_1px_0_#17181c]">{tag}</div>
+        </Html>
+      )}
     </group>
   )
 }
@@ -168,6 +174,51 @@ function ScrollMesh({ s }: { s: Scroll }) {
       <pointLight color="#ffd38a" intensity={4} distance={4} />
     </group>
   )
+}
+
+const TAGS = ['Seen ✓✓', 'Will get back to you', 'Position on hold', "We'll keep your resume on file", 'Typing…', 'Hiring freeze', 'Let me check with the team', 'Unpaid trial week?', 'Reschedule pls', 'Kindly revert']
+
+const PARTICLES = 24
+function Sparks({ origin }: { origin: React.MutableRefObject<THREE.Vector3> }) {
+  const refs = useRef<(THREE.Mesh | null)[]>([])
+  const parts = useRef(Array.from({ length: PARTICLES }, () => ({ p: new THREE.Vector3(), v: new THREE.Vector3(), life: 0 })))
+  const last = useRef(0)
+  const color = useRef(new THREE.Color())
+  useFrame((_, rawDt) => {
+    const dt = Math.min(rawDt, 0.05)
+    const b = fx.burst
+    if (b && b.at !== last.current) {
+      last.current = b.at
+      color.current.set(b.color)
+      const x = b.x ?? origin.current.x, z = b.z ?? origin.current.z
+      parts.current.forEach((pt) => { pt.p.set(x, 1.4, z); pt.v.set((Math.random() - 0.5) * 8, 3 + Math.random() * 6, (Math.random() - 0.5) * 8); pt.life = 0.7 })
+    }
+    parts.current.forEach((pt, i) => {
+      const m = refs.current[i]
+      if (!m) return
+      if (pt.life <= 0) { m.visible = false; return }
+      pt.life -= dt; pt.v.y -= 20 * dt; pt.p.addScaledVector(pt.v, dt)
+      m.visible = true; m.position.copy(pt.p); m.scale.setScalar(Math.max(0.01, pt.life * 1.3))
+      ;(m.material as THREE.MeshBasicMaterial).color.copy(color.current)
+    })
+  })
+  return <>{Array.from({ length: PARTICLES }).map((_, i) => <mesh key={i} ref={(r) => { refs.current[i] = r }} visible={false}><octahedronGeometry args={[0.16, 0]} /><meshBasicMaterial /></mesh>)}</>
+}
+
+function Slash({ api }: { api: React.MutableRefObject<{ t: number; yaw: number; pos: THREE.Vector3; color: string }> }) {
+  const m = useRef<THREE.Mesh>(null)
+  useFrame((_, dt) => {
+    const a = api.current
+    if (!m.current) return
+    a.t = Math.max(0, a.t - dt)
+    m.current.visible = a.t > 0
+    if (a.t <= 0) return
+    m.current.position.set(a.pos.x, 1.3, a.pos.z)
+    m.current.rotation.set(-Math.PI / 2, 0, -a.yaw + Math.PI / 2 + (0.22 - a.t) * 6)
+    ;(m.current.material as THREE.MeshBasicMaterial).opacity = (a.t / 0.22) * 0.85
+    ;(m.current.material as THREE.MeshBasicMaterial).color.set(a.color)
+  })
+  return <mesh ref={m} visible={false}><ringGeometry args={[1.6, 2.6, 32, 1, -0.9, 1.8]} /><meshBasicMaterial transparent side={THREE.DoubleSide} depthWrite={false} /></mesh>
 }
 
 type Orb = { active: boolean; pos: THREE.Vector3; vel: THREE.Vector3; life: number }
@@ -200,7 +251,9 @@ function Game() {
   const gate = useRef<THREE.Group>(null)
   const libRing = useRef<THREE.Mesh>(null)
   const attackQueued = useRef(false)
+  const slash = useRef({ t: 0, yaw: 0, pos: new THREE.Vector3(), color: '#fff3d6' })
 
+  if (import.meta.env.DEV) (window as unknown as { dun: unknown }).dun = { pos, enemies, scrolls }
   const play = (a: string) => { if (animRef.current !== a) { animRef.current = a; setAnim(a) } }
 
   useEffect(() => bindKeyboard(), [])
@@ -231,7 +284,7 @@ function Game() {
     const dt = Math.min(rawDt, 0.05)
     const st = useArcade.getState()
     const t = state.clock.elapsedTime
-    const paused = st.phase !== 'play' || !!st.overlay
+    const paused = st.phase !== 'play' || !!st.overlay || st.dying
     const gateOpen = st.interviews.length > 0
     if (!paused) st.tick(dt)
 
@@ -273,6 +326,7 @@ function Game() {
         const o = orbs.current.find((x) => !x.active)
         if (o) { o.active = true; o.life = 1.2; o.pos.copy(pos.current).add(new THREE.Vector3(0, 1.4, 0)).addScaledVector(fwd, 0.8); o.vel.copy(fwd).multiplyScalar(18) }
       } else {
+        slash.current = { t: 0.22, yaw: yaw.current, pos: pos.current.clone().addScaledVector(fwd, 0.4), color: cls.id === 'barbarian' ? '#ffb38a' : cls.id === 'rogue' ? '#c8ffd9' : '#fff3d6' }
         setTimeout(() => {
           for (const e of enemies.current) {
             if (!e.alive || e.state === 'dead' || e.state === 'spawn') continue
@@ -283,17 +337,19 @@ function Game() {
         }, 170)
       }
     } else if (paused) attackQueued.current = false
-    if (lock.current <= 0) play(moving ? (sprint ? 'Running_A' : 'Running_B') : 'Idle')
+    if (st.dying) play('Death_A')
+    else if (lock.current <= 0) play(moving ? (sprint ? 'Running_A' : 'Running_B') : 'Idle')
 
     /* camera */
-    const camT = new THREE.Vector3(pos.current.x, 9.2, pos.current.z + 9.6)
+    const inCh = pos.current.z < -17.5
+    const camT = inCh ? new THREE.Vector3(pos.current.x * 0.5, 15, pos.current.z + 4.5) : new THREE.Vector3(pos.current.x, 9.2, pos.current.z + 9.6)
     camera.position.lerp(camT, Math.min(1, dt * 5))
     if (fx.shake > 0) {
       camera.position.x += (Math.random() - 0.5) * fx.shake
       camera.position.y += (Math.random() - 0.5) * fx.shake * 0.8
       fx.shake = Math.max(0, fx.shake - dt * 2)
     }
-    camera.lookAt(pos.current.x, 1.4, pos.current.z - 1.6)
+    camera.lookAt(inCh ? pos.current.x * 0.5 : pos.current.x, 1.4, pos.current.z - (inCh ? 2.4 : 1.6))
 
     /* ---- orbs (mage) ---- */
     orbs.current.forEach((o, i) => {
@@ -324,6 +380,7 @@ function Game() {
           Object.assign(e, { alive: true, hp: 2 + (st.elapsed > 90 ? 1 : 0), state: 'spawn', t: 1.1, dropped: false, hitDone: false, speedMul: 0.85 + Math.random() * 0.35 })
           e.pos.copy(sp).add(new THREE.Vector3((Math.random() - 0.5) * 2, 0, (Math.random() - 0.5) * 2))
           e.setAnim?.('Spawn_Ground')
+          e.setTag?.(TAGS[Math.floor(Math.random() * TAGS.length)])
         }
       }
     }
@@ -408,7 +465,10 @@ function Game() {
       if (inDoor(pos.current.x, pos.current.z - 0.6) && !gateOpen && lockedCd.current <= 0 && !inChamber(pos.current.x, pos.current.z)) { lockedCd.current = 5; st.pop('Gate locked. Apply to real listings to get an interview invite.') }
       if (gateOpen && inChamber(pos.current.x, pos.current.z) && pos.current.distanceTo(C.boss) < 4) st.open({ kind: 'interview', listing: st.interviews[0] })
     }
-    if (gate.current) gate.current.visible = !gateOpen
+    if (gate.current) {
+      const y = gate.current.position.y
+      gate.current.position.y = THREE.MathUtils.lerp(y, gateOpen ? 4.2 : 0, Math.min(1, dt * 3))
+    }
     if (libRing.current) {
       libRing.current.scale.setScalar(0.35 + (libT.current / 2.5) * 0.65)
       ;(libRing.current.material as THREE.MeshBasicMaterial).opacity = st.elapsed >= st.libReadyAt ? 0.35 + (libT.current / 2.5) * 0.5 : 0.06
@@ -417,6 +477,8 @@ function Game() {
 
   function damage(e: EnemyS, dmg: number, dir: THREE.Vector3) {
     e.hp -= dmg
+    burst(e.hp <= 0 ? '#efe3c8' : '#ffd38a', e.pos.x, e.pos.z)
+    fx.shake = Math.max(fx.shake, e.hp <= 0 ? 0.25 : 0.12)
     e.pos.addScaledVector(new THREE.Vector3(dir.x, 0, dir.z).normalize(), 0.9)
     if (e.hp <= 0) {
       e.state = 'dead'; e.t = 1.6
@@ -447,6 +509,8 @@ function Game() {
       <mesh ref={libRing} rotation={[-Math.PI / 2, 0, 0]} position={[C.library.x, 0.08, C.library.z]}><circleGeometry args={[2.4, 32]} /><meshBasicMaterial color="#6f9bff" transparent opacity={0.3} /></mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[C.tavern.x, 0.08, C.tavern.z]}><ringGeometry args={[1.9, 2.5, 32]} /><meshBasicMaterial color="#e0952b" transparent opacity={0.45} /></mesh>
       <InterviewBeam />
+      <Sparks origin={pos} />
+      <Slash api={slash} />
     </>
   )
 }

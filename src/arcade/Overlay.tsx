@@ -3,7 +3,8 @@ import { AnimatePresence, motion } from 'motion/react'
 import { Brain, Flame, IndianRupee, Loader2, Send, ShieldAlert, Timer, Volume2, VolumeX, Zap } from 'lucide-react'
 import { useArcade } from './state'
 import { input } from './input'
-import { callAI, offlineGrade, offlineQuestion, type InterviewReply } from '../game/ai'
+import { callAI } from '../game/ai'
+import { KIND_SCORE, VIBE_BANK, offlineVibeGrade, type Opt, type VibeQ } from '../game/vibes'
 import { isMuted, setMuted, sfx } from '../game/sfx'
 import type { Listing } from '../game/types'
 import { FAMILY_CALLS } from '../game/content'
@@ -120,29 +121,31 @@ export function ListingCard({ listing }: { listing: Listing }) {
   )
 }
 
-const NAMES = ['Ananya (Eng Manager)', 'Vikram (Staff Engineer)', 'Meera (CTO)', 'Arjun (Senior SDE)', 'Kavya (Tech Lead)']
-const ANSWER_SECONDS = 40
+const NAMES = ['Prof. Bones (HR Lead)', 'Skullkarni (Staff Engineer)', 'Ms. Marrow (CTO)', 'Sir Ribsworth (Eng Manager)', 'Dr. Femur (Bar Raiser)']
+const ANSWER_SECONDS = 25
+type VibeResult = { reply: string; aura: number; cap: number; caught: boolean; verdict?: 'offer' | 'reject'; feedback?: string; tell?: string }
 
 export function InterviewCard({ listing }: { listing: Listing }) {
   const done = useArcade((s) => s.interviewDone)
   const heat = useArcade.getState().heat
+  const cls = classById(useArcade.getState().cls)
   const [who] = useState(() => NAMES[Math.floor(Math.random() * NAMES.length)])
-  const clsClaims = classById(useArcade.getState().cls).claims
-  const [claimed] = useState(() => [...clsClaims])
-  const [q, setQ] = useState<{ reply: string; question: string } | null>(null)
+  const [q, setQ] = useState<VibeQ | null>(null)
   const [answer, setAnswer] = useState('')
+  const [typing, setTyping] = useState(false)
   const [busy, setBusy] = useState(false)
   const [left, setLeft] = useState(ANSWER_SECONDS)
-  const [result, setResult] = useState<(InterviewReply & { offer: boolean }) | null>(null)
+  const [result, setResult] = useState<(VibeResult & { offer: boolean; picked: string }) | null>(null)
   const started = useRef(false)
   const sent = useRef(false)
+  const base = { company: listing.company, role: listing.role, interviewer: who, claimed: cls.claims, larpAs: cls.title, heat }
 
   useEffect(() => {
     if (started.current) return
     started.current = true
     ;(async () => {
-      const r = await callAI<InterviewReply>('interview', { company: listing.company, role: listing.role, interviewer: who, claimed, heat, history: [], turn: 0, maxTurns: 1 }, 12000)
-      setQ(r?.question ? { reply: r.reply, question: r.question } : { reply: `Hi, I'm ${who.split(' ')[0]}. One question, make it count.`, question: offlineQuestion(claimed, Math.floor(Math.random() * 3), heat > 50 ? [claimed[2]] : []) })
+      const r = await callAI<VibeQ>('interview', { ...base, history: [] }, 12000)
+      setQ(r?.question && r.options?.length === 3 ? r : VIBE_BANK[Math.floor(Math.random() * VIBE_BANK.length)])
     })()
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -152,65 +155,86 @@ export function InterviewCard({ listing }: { listing: Listing }) {
     const iv = setInterval(() => {
       const l = ANSWER_SECONDS - (performance.now() - start) / 1000
       setLeft(l)
-      if (l <= 0) { clearInterval(iv); submit(true) }
+      if (l <= 0) { clearInterval(iv); submit('…(stares in silence)', 'mid') }
     }, 100)
-    return () => clearInterval(iv)
-  }, [q, result]) // eslint-disable-line react-hooks/exhaustive-deps
+    const key = (e: KeyboardEvent) => {
+      if (typing || e.repeat) return
+      const i = ['1', '2', '3'].indexOf(e.key)
+      if (i >= 0 && q.options[i]) submit(q.options[i].text, q.options[i].kind)
+    }
+    window.addEventListener('keydown', key)
+    return () => { clearInterval(iv); window.removeEventListener('keydown', key) }
+  }, [q, result, typing]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const submit = async (timeout = false) => {
+  const submit = async (text: string, kind?: Opt['kind']) => {
     if (sent.current || !q) return
     sent.current = true
     setBusy(true)
-    const text = timeout && !answer.trim() ? '(silence)' : answer.trim() || '(silence)'
     const history = [{ who: 'them', text: q.question }, { who: 'you', text }]
-    const r = await callAI<InterviewReply>('interview', { company: listing.company, role: listing.role, interviewer: who, claimed, heat, history, turn: 1, maxTurns: 1 }, 14000)
-    let res: InterviewReply
-    if (r) res = r
+    const r = await callAI<VibeResult>('interview', { ...base, history }, 12000)
+    let res: VibeResult
+    if (r && typeof r.aura === 'number') res = r
     else {
-      const g = offlineGrade(text, q.question.split(':')[0], heat > 50 ? [claimed[2]] : [], heat)
-      res = { ...g, reply: '', question: '', verdict: g.quality * 0.55 + g.honesty * 0.45 >= 55 && !g.caught ? 'offer' : 'reject', feedback: g.tell }
+      const g = kind ? KIND_SCORE[kind] : offlineVibeGrade(text)
+      res = { reply: g.cap >= 70 ? 'The bones detect CAP.' : g.aura >= 55 ? 'Okay that was actually hard.' : 'Mid. Very mid.', aura: g.aura, cap: g.cap, caught: g.cap >= 70, feedback: g.cap >= 70 ? 'Nobody believes that, not even you.' : g.aura >= 55 ? 'Aura detected. Respect.' : 'Corporate NPC energy.' }
     }
-    const bar = 50 + heat / 5 // high LARP heat = they need a better answer
-    const avg = res.quality * 0.55 + res.honesty * 0.45
-    const offer = !res.caught && text !== '(silence)' && (res.verdict === 'offer' ? avg >= bar - 8 : avg >= bar + 5)
+    const bar = 52 + heat / 6 // LARP heat raises the bar
+    const offer = !res.caught && res.cap < 70 && res.aura >= bar
     sfx('stamp')
     setBusy(false)
-    setResult({ ...res, offer })
+    setResult({ ...res, offer, picked: text })
   }
 
   return (
-    <motion.div className="absolute inset-0 z-30 grid place-items-center bg-ink/45 p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+    <motion.div className="absolute inset-0 z-30 grid place-items-center bg-ink/50 p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
       <motion.section initial={{ y: 24, scale: 0.96 }} animate={{ y: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 380, damping: 28 }} className="card lift w-full max-w-lg overflow-hidden">
         <div className="flex items-center justify-between border-b-2 border-ink bg-paper-2 px-5 py-3">
-          <div><div className="label">interview · {listing.company}</div><div className="text-lg font-bold">{who}</div></div>
-          {!result && q && <span className={`font-mono text-2xl ${left < 10 ? 'text-danger' : ''}`}>{Math.ceil(Math.max(0, left))}s</span>}
+          <div><div className="label">vibe check · {listing.company}</div><div className="text-lg font-bold">💀 {who}</div></div>
+          {!result && q && <span className={`font-mono text-2xl ${left < 8 ? 'text-danger' : ''}`}>{Math.ceil(Math.max(0, left))}s</span>}
         </div>
         <div className="p-5">
           <div className="mb-3 flex flex-wrap items-center gap-1.5 font-mono text-[11px]">
-            <span className="text-ink-2">your resume claims:</span>
-            {claimed.map((c) => <span key={c} className="rounded border border-ink px-1.5">{c}</span>)}
-            {heat > 40 && <span className="text-danger">· LARP heat {Math.round(heat)}: they'll dig harder</span>}
+            <span className="text-ink-2">LARPing as {cls.title}:</span>
+            {cls.claims.map((c) => <span key={c} className="rounded border border-ink px-1.5">{c}</span>)}
+            {heat > 40 && <span className="text-danger">· heat {Math.round(heat)}: bones are suspicious</span>}
           </div>
-          {!q ? <p className="flex items-center gap-2 font-mono text-sm text-ink-2"><Loader2 size={14} className="animate-spin" />{who.split(' ')[0]} is reading your resume…</p> : (
+          {!q ? <p className="flex items-center gap-2 font-mono text-sm text-ink-2"><Loader2 size={14} className="animate-spin" />the skeleton is reading your resume…</p> : (
             <>
               {q.reply && <p className="text-sm text-ink-2">{q.reply}</p>}
-              <p className="mt-2 text-lg font-semibold leading-snug">{q.question}</p>
+              <p className="mt-2 text-xl font-bold leading-snug">{q.question}</p>
               {!result ? (
-                <>
-                  <textarea autoFocus value={answer} onChange={(e) => setAnswer(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit() } }}
-                    rows={3} disabled={busy} placeholder="Answer for real. Admitting a gap beats bluffing." className="mt-3 w-full resize-none rounded-md border-2 border-ink bg-white p-3 text-sm" />
-                  <div className="mt-2 flex items-center justify-between">
-                    <span className="font-mono text-[11px] text-ink-2">Enter to send</span>
-                    <button className="btn btn-primary" disabled={busy || !answer.trim()} onClick={() => submit()}>{busy ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}Answer</button>
-                  </div>
-                </>
+                busy ? <p className="mt-4 flex items-center gap-2 font-mono text-sm text-ink-2"><Loader2 size={14} className="animate-spin" />the bones are judging…</p> : (
+                  <>
+                    <div className="mt-4 space-y-2">
+                      {q.options.map((o, i) => (
+                        <button key={i} className="btn w-full justify-start py-3 text-left text-[13px] normal-case" onClick={() => submit(o.text, o.kind)}>
+                          <span className="opacity-50">[{i + 1}]</span><span className="font-display font-semibold">{o.text}</span>
+                        </button>
+                      ))}
+                    </div>
+                    {!typing ? (
+                      <button className="mt-3 font-mono text-xs text-ink-2 underline underline-offset-2" onClick={() => setTyping(true)}>or type your own answer</button>
+                    ) : (
+                      <div className="mt-3 flex gap-2">
+                        <input autoFocus value={answer} onChange={(e) => setAnswer(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && answer.trim()) submit(answer.trim()) }}
+                          placeholder="say something with aura" className="min-w-0 flex-1 rounded-md border-2 border-ink bg-white px-3 py-2 text-sm" />
+                        <button className="btn btn-primary" disabled={!answer.trim()} onClick={() => submit(answer.trim())}><Send size={14} /></button>
+                      </div>
+                    )}
+                  </>
+                )
               ) : (
                 <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mt-4 text-center">
+                  <p className="text-sm italic text-ink-2">you: "{result.picked}"</p>
+                  <p className="mt-2 text-sm">{result.reply}</p>
                   <motion.span initial={{ scale: 1.8, rotate: -20, opacity: 0 }} animate={{ scale: 1, rotate: -8, opacity: 1 }} transition={{ type: 'spring', stiffness: 380, damping: 14 }}
-                    className={`stamp text-3xl ${result.offer ? 'text-ok' : 'text-danger'}`}>{result.offer ? 'Offer!' : result.caught ? 'Caught LARPing' : 'Rejected'}</motion.span>
-                  <div className="mt-3 grid grid-cols-2 gap-2 font-mono text-xs"><div>quality {result.quality}</div><div>honesty {result.honesty}</div></div>
-                  {(result.feedback || result.tell) && <p className="mx-auto mt-2 max-w-sm text-sm italic">"{result.feedback || result.tell}"</p>}
-                  <button className="btn btn-primary mt-4" onClick={() => done(listing, result.offer, result.caught)}>Back to campus</button>
+                    className={`stamp mt-4 text-3xl ${result.offer ? 'text-ok' : 'text-danger'}`}>{result.offer ? 'Offer!' : result.caught ? 'Caught capping' : 'Rejected'}</motion.span>
+                  <div className="mx-auto mt-4 grid max-w-xs grid-cols-2 gap-3 font-mono text-xs">
+                    <div><div className="mb-1">AURA {result.aura}</div><div className="h-2 overflow-hidden rounded-full border-2 border-ink"><motion.div className="h-full bg-ok" initial={{ width: 0 }} animate={{ width: `${result.aura}%` }} transition={{ delay: 0.3, duration: 0.6 }} /></div></div>
+                    <div><div className="mb-1">CAP {result.cap}</div><div className="h-2 overflow-hidden rounded-full border-2 border-ink"><motion.div className="h-full bg-danger" initial={{ width: 0 }} animate={{ width: `${result.cap}%` }} transition={{ delay: 0.3, duration: 0.6 }} /></div></div>
+                  </div>
+                  {(result.feedback || result.tell) && <p className="mx-auto mt-3 max-w-sm text-sm font-semibold">"{result.feedback || result.tell}"</p>}
+                  <button className="btn btn-primary mt-4" onClick={() => done(listing, result.offer, result.caught)}>Back to the dungeon</button>
                 </motion.div>
               )}
             </>
