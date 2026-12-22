@@ -30,7 +30,7 @@ export default function Title() {
     <main className="mx-auto max-w-6xl px-5 py-8 md:py-14">
       <header className="flex items-center justify-between">
         <span className="label">Larpathon 2026 · a real problem, played</span>
-        <span className="label flex items-center gap-2">
+        <span className="label hidden items-center gap-2 sm:flex">
           <span className={`inline-block h-2 w-2 rounded-full ${aiStatus.live ? 'bg-ok' : 'bg-mute'}`} />
           {aiStatus.live ? 'AI live' : 'AI warming up'}
         </span>
